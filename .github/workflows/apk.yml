@@ -3,6 +3,9 @@
 name: APK (remote-only)
 
 on:
+  # 临时：这条一次性分支的 push 直接起一次构建，跑完删掉。
+  push:
+    branches: [build/apk-now]
   workflow_dispatch:
     inputs:
       flavor:
@@ -60,12 +63,12 @@ jobs:
           chmod +x ./gradlew
       - name: Build the remote-only APK
         run: |
-          args=(--no-runtime --no-companion -f "${{ inputs.flavor }}")
+          args=(--no-runtime --no-companion -f "${{ inputs.flavor || 'arm64' }}")
           [[ -n "${{ inputs.build_name }}" ]] && args+=(--build-name "${{ inputs.build_name }}")
           tooling/build-apk.sh "${args[@]}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: dsh-go-remote-only-${{ inputs.flavor }}
+          name: dsh-go-remote-only-${{ inputs.flavor || 'arm64' }}
           path: app/build/app/outputs/flutter-apk/app-*.apk
           if-no-files-found: error
           retention-days: 14
