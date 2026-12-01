@@ -11,8 +11,16 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'build_features.dart';
 
 enum AppMode { work, companion, tavern }
+
+/// 这个构建提供的模式：瘦身包没有酒馆。
+const List<AppMode> appModes = [
+  AppMode.work,
+  AppMode.companion,
+  if (tavernAvailable) AppMode.tavern,
+];
 
 class AppModeState {
   const AppModeState({this.startup = AppMode.work, this.loaded = false});
@@ -36,6 +44,8 @@ class AppModeController extends Notifier<AppModeState> {
     try {
       final prefs = await SharedPreferences.getInstance();
       startup = AppMode.values.asNameMap()[prefs.getString(key)] ?? AppMode.work;
+      // 完整版存下的 酒馆 启动模式不能把瘦身包带进没有的页面。
+      if (!appModes.contains(startup)) startup = AppMode.work;
     } catch (_) {
       // No preferences backend (tests) or an unreadable store: 工作.
     }
@@ -44,6 +54,7 @@ class AppModeController extends Notifier<AppModeState> {
   }
 
   Future<void> setStartup(AppMode mode) async {
+    if (!appModes.contains(mode)) return;
     state = AppModeState(startup: mode, loaded: true);
     try {
       final prefs = await SharedPreferences.getInstance();

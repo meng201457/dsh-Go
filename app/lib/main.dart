@@ -12,6 +12,7 @@ import 'feel/feel.dart';
 import 'launch/launch_state.dart';
 import 'links/page_links.dart' show registerPageLink, tavernPageLink;
 import 'runtime/local_paths.dart';
+import 'state/build_features.dart';
 import 'state/locale_state.dart';
 import 'ui/common/third_party_licenses.dart';
 import 'ui/fx/metal/metal_shader.dart';
@@ -35,7 +36,8 @@ Future<void> _startApp() async {
   registerThirdPartyLicenses();
   registerFontLicenses();
   // dshgo://open/tavern: the page lives in ui/, which links/ does not import.
-  registerPageLink(tavernPageLink, () => const TavernHomePage());
+  // The thin package has no 酒馆, so the link is not registered there either.
+  if (tavernAvailable) registerPageLink(tavernPageLink, () => const TavernHomePage());
   // The effects' shaders load now, so the first wave or metal word is not a plain fallback.
   unawaited(DistortionWave.precache());
   unawaited(MetalShader.load());

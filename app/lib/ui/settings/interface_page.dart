@@ -64,7 +64,7 @@ class InterfacePage extends ConsumerWidget {
             SettingsSegmentTile<AppMode>(
               key: const ValueKey('interface-startup-mode'),
               title: l10n.modeStartup,
-              segments: [for (final m in AppMode.values) PillSegment(m, appModeShortLabel(l10n, m))],
+              segments: [for (final m in appModes) PillSegment(m, appModeShortLabel(l10n, m))],
               selected: startup,
               onChanged: (m) => unawaited(ref.read(appModeProvider.notifier).setStartup(m)),
             ),

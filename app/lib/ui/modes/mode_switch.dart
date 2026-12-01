@@ -116,7 +116,7 @@ class ModeSheet extends ConsumerWidget {
           SheetGroup(
             margin: const EdgeInsets.fromLTRB(SheetTitleBar.inset, 0, SheetTitleBar.inset, 12),
             children: [
-              for (final mode in AppMode.values)
+              for (final mode in appModes)
                 Semantics(
                   key: ValueKey('mode-row-${mode.name}'),
                   selected: mode == current,
@@ -141,7 +141,7 @@ class ModeSheet extends ConsumerWidget {
                 key: const ValueKey('mode-startup'),
                 title: l10n.modeStartup,
                 tinted: false,
-                segments: [for (final mode in AppMode.values) PillSegment(mode, appModeShortLabel(l10n, mode))],
+                segments: [for (final mode in appModes) PillSegment(mode, appModeShortLabel(l10n, mode))],
                 selected: startup,
                 onChanged: (mode) => unawaited(ref.read(appModeProvider.notifier).setStartup(mode)),
               ),

@@ -9,6 +9,7 @@ import '../state/settings_state.dart';
 import '../state/read_list_epoch.dart';
 import 'background_protection.dart';
 import 'runtime_bridge.dart';
+import '../state/build_features.dart';
 
 final runtimeBridgeProvider = Provider<RuntimeBridge>((ref) => RuntimeBridge());
 
@@ -132,7 +133,9 @@ class LocalRuntimeController extends Notifier<LocalRuntimeState> {
     _sub = _bridge.events.listen(_onEvent, onError: (_) {});
     ref.onDispose(() => _sub?.cancel());
     unawaited(_refresh());
-    return const LocalRuntimeState();
+    // 瘦身包没有本机运行时：从 build() 就报 unavailable，依赖 available 的界面
+    // （引导页本机卡、引擎页、远程页的「回本机」）自动走既有分支。
+    return LocalRuntimeState(available: !remoteOnlyBuild);
   }
 
   Future<void> _refresh() async {

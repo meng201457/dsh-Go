@@ -1,0 +1,71 @@
+# 瘦身包（只连远程主机）：不带本机运行时产物，也不出现酒馆。
+# 只手动触发——本仓库的 push / PR 自动触发已全部关闭（见 .github/workflows 的其它文件）。
+name: APK (remote-only)
+
+on:
+  workflow_dispatch:
+    inputs:
+      flavor:
+        description: arm64 (phone) or x64 (emulator)
+        type: choice
+        options: [arm64, x64]
+        default: arm64
+      build_name:
+        description: Version name (empty = app/pubspec.yaml)
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apk-remote-only-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  FLUTTER_VERSION: 3.47.7
+  GRADLE_VERSION: 9.3.1
+  TZ: Asia/Shanghai
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          gradle-version: ${{ env.GRADLE_VERSION }}
+      - name: Flutter plugins and local.properties
+        working-directory: app
+        run: |
+          flutter pub get --enforce-lockfile
+          printf 'sdk.dir=%s\nflutter.sdk=%s\n' "$ANDROID_HOME" "$FLUTTER_ROOT" > android/local.properties
+      # android/gradlew is gitignored, so a fresh checkout has none; flutter build wants it.
+      - name: Gradle wrapper
+        working-directory: app/android
+        run: |
+          if [[ ! -f ./gradlew ]]; then gradle wrapper --gradle-version "$GRADLE_VERSION"; fi
+          chmod +x ./gradlew
+      - name: Build the remote-only APK
+        run: |
+          args=(--no-runtime --no-companion -f "${{ inputs.flavor }}")
+          [[ -n "${{ inputs.build_name }}" ]] && args+=(--build-name "${{ inputs.build_name }}")
+          tooling/build-apk.sh "${args[@]}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dsh-go-remote-only-${{ inputs.flavor }}
+          path: app/build/app/outputs/flutter-apk/app-*.apk
+          if-no-files-found: error
+          retention-days: 14

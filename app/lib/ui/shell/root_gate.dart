@@ -32,6 +32,7 @@ import '../theme/theme.dart';
 import '../web/mode_home.dart';
 import 'brand_mark.dart';
 import 'usage_upgrade_notice.dart';
+import '../../state/build_features.dart';
 
 /// Where a launch should start, given what is installed and configured.
 ///
@@ -388,7 +389,7 @@ class _RootGateState extends ConsumerState<RootGate> {
           chooseRuntime: _chooseRuntime,
           beside: _beside,
           onLocal: _chooseRuntime ? _chooseLocal : null,
-          onTavern: _chooseRuntime ? _chooseTavern : null,
+          onTavern: _chooseRuntime && tavernAvailable ? _chooseTavern : null,
           onAppearanceDone: _afterAppearance,
           onAccessDone: _afterAccess,
           onFinished: _afterFinishing,
