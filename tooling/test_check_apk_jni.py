@@ -6,7 +6,10 @@ import tempfile
 import unittest
 import zipfile
 
-from check_apk_jni import ApkJniError, REQUIRED_CLASSES, check_apk_jni, dex_classes
+from check_apk_jni import ApkJniError, ONNX_RUNTIME_LIB, REQUIRED_CLASSES, check_apk_jni, dex_classes
+
+# A build that ships ONNX Runtime: the JNI classes must survive R8 there.
+ORT_LIB_ENTRY = {"lib/arm64-v8a/" + ONNX_RUNTIME_LIB: b"stub"}
 
 
 def dex_fixture(defined, referenced=()):
@@ -41,21 +44,25 @@ class ApkJniTest(unittest.TestCase):
             check_apk_jni(path)
 
     def test_required_class_definitions_pass(self):
-        self.check({"classes.dex": dex_fixture(REQUIRED_CLASSES)})
+        self.check({**ORT_LIB_ENTRY, "classes.dex": dex_fixture(REQUIRED_CLASSES)})
+
+    def test_no_onnx_runtime_library_needs_no_jni_classes(self):
+        # Thin build: the library is absent, so nothing looks these classes up by name.
+        self.check({"classes.dex": dex_fixture(set())})
 
     def test_descriptor_strings_and_type_references_do_not_count_as_definitions(self):
         with self.assertRaisesRegex(ApkJniError, "OrtException"):
-            self.check({"classes.dex": dex_fixture(set(), REQUIRED_CLASSES)})
+            self.check({**ORT_LIB_ENTRY, "classes.dex": dex_fixture(set(), REQUIRED_CLASSES)})
 
     def test_renamed_exception_class_fails(self):
         defined = REQUIRED_CLASSES - {"Lai/onnxruntime/OrtException;"} | {"La/b;"}
         with self.assertRaisesRegex(ApkJniError, "OrtException"):
-            self.check({"classes.dex": dex_fixture(defined)})
+            self.check({**ORT_LIB_ENTRY, "classes.dex": dex_fixture(defined)})
 
     def test_class_definitions_across_secondary_dex_files_pass(self):
         for name in ("classes2.dex", "classes10.dex"):
             with self.subTest(name=name):
-                self.check({"classes.dex": dex_fixture(set()), name: dex_fixture(REQUIRED_CLASSES)})
+                self.check({**ORT_LIB_ENTRY, "classes.dex": dex_fixture(set()), name: dex_fixture(REQUIRED_CLASSES)})
 
     def test_no_dex_and_invalid_dex_fail_instead_of_skipping(self):
         for entries in ({}, {"classes.dex": b"not a DEX"}):

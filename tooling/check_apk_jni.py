@@ -8,6 +8,8 @@ import struct
 import zipfile
 
 
+# JNI names the ONNX Runtime library looks up by name; R8 renaming them aborts the app.
+ONNX_RUNTIME_LIB = "libonnxruntime.so"
 REQUIRED_CLASSES = {
     "Lai/onnxruntime/OrtException;",
     "Lai/onnxruntime/OrtSession;",
@@ -63,18 +65,29 @@ def dex_classes(data: bytes) -> set[str]:
     return result
 
 
+def required_classes(entries) -> set[str]:
+    """A build that ships no ONNX Runtime library has no JNI classes to keep.
+
+    A thin build (no local speech, no local embeddings) carries neither, so the
+    check must not demand classes nothing links to.
+    """
+    ships = any(name.rsplit("/", 1)[-1] == ONNX_RUNTIME_LIB for name in entries)
+    return set(REQUIRED_CLASSES) if ships else set()
+
+
 def check_apk_jni(path: Path) -> None:
     defined = set()
     try:
         with zipfile.ZipFile(path) as apk:
-            dex_files = [name for name in apk.namelist() if re.fullmatch(r"classes(?:[2-9]|[1-9][0-9]+)?\.dex", name)]
+            entries = apk.namelist()
+            dex_files = [name for name in entries if re.fullmatch(r"classes(?:[2-9]|[1-9][0-9]+)?\.dex", name)]
             if not dex_files:
                 raise ApkJniError("APK contains no classes*.dex")
             for name in dex_files:
                 defined.update(dex_classes(apk.read(name)))
     except (OSError, zipfile.BadZipFile) as error:
         raise ApkJniError(f"Cannot inspect APK: {error}") from error
-    missing = REQUIRED_CLASSES - defined
+    missing = required_classes(entries) - defined
     if missing:
         raise ApkJniError("APK is missing JNI class definitions (check R8 keep rules): " + ", ".join(sorted(missing)))
 
