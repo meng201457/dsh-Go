@@ -1,9 +1,12 @@
 # 瘦身包（只连远程主机）：不带本机运行时产物，也不出现酒馆。
-# 只手动触发——本仓库的 push / PR 自动触发已全部关闭（见 .github/workflows 的其它文件）。
+#
+# 这个仓库的 Actions 策略不允许任何第三方 action（只允许本账号自己仓库的），
+# 所以这个 workflow 没有任何 uses: —— 检出、JDK、Flutter、Gradle 全部用 run: 自己做，
+# 产物走 release asset（upload-artifact 同样不可用）。
 name: APK (remote-only)
 
 on:
-  # 临时：这条一次性分支的 push 直接起一次构建，跑完删掉。
+  # 临时：这条一次性分支的 push 直接起一次构建，验完删掉。
   push:
     branches: [build/apk-now]
   workflow_dispatch:
@@ -19,7 +22,7 @@ on:
         default: ''
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: apk-remote-only-${{ github.ref }}
@@ -29,30 +32,45 @@ env:
   FLUTTER_VERSION: 3.47.7
   GRADLE_VERSION: 9.3.1
   TZ: Asia/Shanghai
+  FLAVOR: ${{ inputs.flavor || 'arm64' }}
 
 jobs:
   apk:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
-        with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: stable
-          cache: true
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-        with:
-          gradle-version: ${{ env.GRADLE_VERSION }}
-      - name: Flutter plugins and local.properties
+      - name: Checkout this commit
+        run: |
+          git init -q .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git fetch -q --depth 1 origin "${GITHUB_SHA}" \
+            || git fetch -q --depth 1 origin "${GITHUB_REF_NAME}"
+          git checkout -q FETCH_HEAD
+          git log --oneline -1
+      - name: JDK 17
+        run: |
+          jdk="${JAVA_HOME_17_X64:-${JAVA_HOME_21_X64:-}}"
+          [[ -n "$jdk" ]] || jdk=$(ls -d /usr/lib/jvm/*-17-* 2>/dev/null | head -n1)
+          [[ -x "$jdk/bin/java" ]] || { echo "no JDK on this runner"; ls /usr/lib/jvm; exit 1; }
+          echo "JAVA_HOME=$jdk" >> "$GITHUB_ENV"
+          "$jdk/bin/java" -version
+      - name: Flutter SDK
+        run: |
+          url="https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${FLUTTER_VERSION}-stable.tar.xz"
+          curl -fsSL "$url" -o /tmp/flutter.tar.xz
+          mkdir -p "$RUNNER_TEMP/sdk"
+          tar -xf /tmp/flutter.tar.xz -C "$RUNNER_TEMP/sdk"
+          echo "$RUNNER_TEMP/sdk/flutter/bin" >> "$GITHUB_PATH"
+          echo "FLUTTER_ROOT=$RUNNER_TEMP/sdk/flutter" >> "$GITHUB_ENV"
+      - name: Gradle
+        run: |
+          curl -fsSL "https://services.gradle.org/distributions/gradle-${GRADLE_VERSION}-bin.zip" -o /tmp/gradle.zip
+          unzip -q /tmp/gradle.zip -d "$RUNNER_TEMP/sdk"
+          echo "$RUNNER_TEMP/sdk/gradle-${GRADLE_VERSION}/bin" >> "$GITHUB_PATH"
+      - name: Dependencies and local.properties
         working-directory: app
         run: |
+          flutter --version
           flutter pub get --enforce-lockfile
           printf 'sdk.dir=%s\nflutter.sdk=%s\n' "$ANDROID_HOME" "$FLUTTER_ROOT" > android/local.properties
       # android/gradlew is gitignored, so a fresh checkout has none; flutter build wants it.
@@ -63,12 +81,16 @@ jobs:
           chmod +x ./gradlew
       - name: Build the remote-only APK
         run: |
-          args=(--no-runtime --no-companion -f "${{ inputs.flavor || 'arm64' }}")
+          args=(--no-runtime --no-companion -f "$FLAVOR")
           [[ -n "${{ inputs.build_name }}" ]] && args+=(--build-name "${{ inputs.build_name }}")
           tooling/build-apk.sh "${args[@]}"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: dsh-go-remote-only-${{ inputs.flavor || 'arm64' }}
-          path: app/build/app/outputs/flutter-apk/app-*.apk
-          if-no-files-found: error
-          retention-days: 14
+      - name: Publish the APK
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag="apk-remote-only-${GITHUB_RUN_ID}"
+          gh release create "$tag" --title "APK remote-only ${GITHUB_SHA:0:7}" \
+            --notes "flavor=${FLAVOR}, remote-only (no local runtime, no 酒馆), debug-signed." || true
+          for apk in app/build/app/outputs/flutter-apk/app-*.apk; do
+            gh release upload "$tag" "$apk" --clobber
+          done
