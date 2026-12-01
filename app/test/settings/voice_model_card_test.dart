@@ -6,7 +6,6 @@
 import 'dart:async';
 
 import 'package:dsh_app/l10n/l10n.dart';
-import 'package:dsh_app/state/streaming_asr_model_state.dart';
 import 'package:dsh_app/state/voice_model_state.dart';
 import 'package:dsh_app/ui/settings/voice_settings_page.dart';
 import 'package:flutter/material.dart';
@@ -52,14 +51,7 @@ class FixedVoiceModel extends VoiceModelController {
   Future<void> redownload() async => actions.add('redownload');
 }
 
-/// The streaming recognizer's card, not downloaded (the real one would look for files).
-class _NoStreamingModel extends StreamingAsrModelController {
-  @override
-  StreamingAsrModelState build() => const StreamingAsrModelState(status: StreamingAsrModelStatus.absent);
-}
-
-final _noStreamingModel = streamingAsrModelProvider.overrideWith(_NoStreamingModel.new);
-
+// 瘦身包不带本地语音：实时识别卡片已删除，这里不再需要它的 override。
 const _total = voiceModelDefaultBytes;
 
 const states = <String, VoiceModelState>{
@@ -86,7 +78,7 @@ void main() {
     goldenBoth(
       'voice_model_$name',
       () => const VoiceSettingsPage(),
-      overrides: () => [voiceModelProvider.overrideWith(() => FixedVoiceModel(state)), _noStreamingModel],
+      overrides: () => [voiceModelProvider.overrideWith(() => FixedVoiceModel(state))],
       before: toCard,
     );
   }
@@ -99,7 +91,7 @@ void main() {
       goldenApp(
         home: inEnglish(const VoiceSettingsPage()),
         brightness: Brightness.light,
-        overrides: [voiceModelProvider.overrideWith(() => FixedVoiceModel(states['ready']!)), _noStreamingModel],
+        overrides: [voiceModelProvider.overrideWith(() => FixedVoiceModel(states['ready']!))],
       ),
     );
     await tester.pump();

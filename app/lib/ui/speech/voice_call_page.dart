@@ -44,12 +44,7 @@ import '../companion/companion_stage.dart';
 import '../fx/voice_ring/voice_ring.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
-import '../../state/streaming_asr_state.dart';
-import '../../state/streaming_pcm_state.dart';
 import '../../usage/usage_stats.dart';
-import '../../voice/live_words.dart';
-import '../../voice/live_words_model.dart';
-import '../../voice/streaming_pcm.dart';
 import 'call/call_backdrop.dart';
 import 'call/call_parts.dart';
 import 'call/call_transcript.dart';
@@ -224,8 +219,7 @@ class _VoiceCallPageState extends ConsumerState<VoiceCallPage> with WidgetsBindi
     unawaited(_start());
   }
 
-  /// Live captions, once the call listens, when the streaming model is on the phone.
-  LiveWords? _live;
+  // 瘦身包不带本地语音：通话不再显示本机流式字幕，只听云端识别。
 
   /// Her voice for the next reply.
   late CompanionVoiceSettings _voice;
@@ -259,29 +253,8 @@ class _VoiceCallPageState extends ConsumerState<VoiceCallPage> with WidgetsBindi
   int _settling = 0;
 
   Future<void> _start() async {
-    final pcm = ref.read(streamingPcmCaptureProvider);
-    final asr = ref.read(streamingAsrProvider);
-    final found = liveWordsModel(ref);
     _callConnect = ref.read(usageStatsProvider.notifier).beginOperation(UsageOperation.callConnect);
     await _call.start();
-    try {
-      final chosen = await found;
-      if (chosen == null || !mounted || _call.phase == CallPhase.ended) return;
-      final live = _live = LiveWords(
-        pcm,
-        asr,
-        chosen.model,
-        StreamingPcmSource.call,
-        _call.live,
-        trial: chosen.trial,
-        // Captions that stop mid-call leave the call itself going.
-        onFailure: (_) => _live = null,
-      );
-      await live.start();
-    } on Object {
-      // Without live captions the call goes on as before.
-      _live = null;
-    }
   }
 
   void _changed() {
@@ -303,11 +276,6 @@ class _VoiceCallPageState extends ConsumerState<VoiceCallPage> with WidgetsBindi
       _callConnect = null;
       _callSession?.call(why == CallEnd.failed ? UsageOutcome.failed : UsageOutcome.ready);
       _callSession = null;
-      // The captions' recognizer (its models) goes with the call, not with the
-      // page: in the background the page only leaves once the app is back.
-      final live = _live;
-      _live = null;
-      unawaited(live?.stop());
     }
     if (phase != _shown) {
       _arrived(phase);
@@ -391,7 +359,6 @@ class _VoiceCallPageState extends ConsumerState<VoiceCallPage> with WidgetsBindi
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    unawaited(_live?.stop());
     _leave?.cancel();
     _enter.dispose();
     _callConnect?.call(UsageOutcome.unknown);

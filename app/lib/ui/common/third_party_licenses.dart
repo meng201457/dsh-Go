@@ -41,13 +41,7 @@ void registerThirdPartyLicenses({String? os}) {
     yield LicenseEntryWithLineBreaks(<String>[
       'YAML (eemeli/yaml)',
     ], await rootBundle.loadString('assets/licenses/yaml-2.9.1-LICENSE.txt'));
-    // The streaming recognizer's model, downloaded on demand (語音 › 实时识别). HarmonyOS
-    // has no streaming recognizer (sherpa-onnx ships Android's libraries only).
-    if (!harmony) {
-      yield LicenseEntryWithLineBreaks(<String>[
-        'Streaming Zipformer zh-en (sherpa-onnx)',
-      ], await rootBundle.loadString('assets/licenses/streaming-asr-model-APACHE-2.0.txt'));
-    }
+    // 瘦身包不带本地语音：流式识别（sherpa-onnx Streaming Zipformer）与其许可全文不再随包。
   });
 }
 
@@ -74,10 +68,7 @@ const _inTheApk = <LicenseEntry>[
   LicenseEntryWithLineBreaks(<String>['XZ for Java'], _xzForJava0bsd),
   LicenseEntryWithLineBreaks(<String>['AndroidX WebKit'], _androidxWebkitNotice + _apache2),
   LicenseEntryWithLineBreaks(<String>['AndroidX Media3'], _androidxMedia3Notice + _apache2),
-  LicenseEntryWithLineBreaks(<String>['ONNX Runtime'], _onnxRuntimeMit),
-  // Speech models bundled as assets (app/android/app/src/main/assets/speech).
-  LicenseEntryWithLineBreaks(<String>['Silero VAD'], _sileroMit),
-  LicenseEntryWithLineBreaks(<String>['smart-turn'], _smartTurnBsd2),
+  // 瘦身包不带本地语音：ONNX Runtime 与 assets/speech 的判停模型（Silero VAD、smart-turn）不再随包。
   // Native launcher built from source (runtime/tawcroot/build.py).
   LicenseEntryWithLineBreaks(<String>['tawcroot (tawc)'], _tawcMit),
   // flutter_webrtc's own MIT licence comes with its pub package; these are its NOTICE and
@@ -195,49 +186,6 @@ MIT License
 Copyright (c) 2026 qiannianhuanxiang
 
 $_mitTerms''';
-
-/// ONNX Runtime for Android (`com.microsoft.onnxruntime:onnxruntime-android`), 1.27.0.
-const _onnxRuntimeMit = '''
-MIT License
-
-Copyright (c) Microsoft Corporation
-
-$_mitTerms''';
-
-/// Silero VAD v6.2 (`silero_vad.onnx`).
-const _sileroMit = '''
-MIT License
-
-Copyright (c) 2020-present Silero Team
-
-$_mitTerms''';
-
-/// smart-turn v3.2 (`smart-turn-v3.2-cpu.onnx`), Pipecat.
-const _smartTurnBsd2 = r'''
-BSD 2-Clause License
-
-Copyright (c) 2024–2025, Daily
-
-Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions are met:
-
-1. Redistributions of source code must retain the above copyright notice, this
-   list of conditions and the following disclaimer.
-
-2. Redistributions in binary form must reproduce the above copyright notice,
-   this list of conditions and the following disclaimer in the documentation
-   and/or other materials provided with the distribution.
-
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
-AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
-IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
-DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
-FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
-DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
-SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
-CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
-OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
-OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.''';
 
 /// Libraries.dev (UI effects in lib/ui/fx), commit 387b049.
 const _librariesDevMit = '''

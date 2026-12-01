@@ -30,9 +30,6 @@ const _expected = <String, String>{
   'XZ for Java': 'Copyright (C) The XZ for Java authors and contributors',
   'AndroidX WebKit': 'The Android Open Source Project',
   'AndroidX Media3': 'The Android Open Source Project',
-  'ONNX Runtime': 'Copyright (c) Microsoft Corporation',
-  'Silero VAD': 'Copyright (c) 2020-present Silero Team',
-  'smart-turn': 'Copyright (c) 2024–2025, Daily',
   'flutter_webrtc': 'Copyright (c) 2015 Howard Yang',
   'WebRTC': 'Copyright (c) 2011, The WebRTC project authors',
   'AudioSwitch': 'Copyright 2020 Twilio, inc.',
@@ -44,7 +41,6 @@ const _expected = <String, String>{
   'Lodash': 'Copyright OpenJS Foundation and other contributors <https://openjsf.org/>',
   'Zod': 'Copyright (c) 2025 Colin McDonnell',
   'YAML (eemeli/yaml)': 'Copyright Eemeli Aro <eemeli@gmail.com>',
-  'Streaming Zipformer zh-en (sherpa-onnx)': 'csukuangfj/sherpa-onnx-streaming-zipformer-bilingual-zh-en-2023-02-20',
 };
 
 const _mit = 'Permission is hereby granted, free of charge';
@@ -78,14 +74,10 @@ void main() {
       'XZ for Java',
       'AndroidX WebKit',
       'AndroidX Media3',
-      'ONNX Runtime',
-      'Silero VAD',
-      'smart-turn',
       'tawcroot (tawc)',
       'flutter_webrtc',
       'AudioSwitch',
       'WebRTC',
-      'Streaming Zipformer zh-en (sherpa-onnx)',
     ];
 
     setUp(() async {

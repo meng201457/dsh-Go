@@ -16,9 +16,7 @@
 # The one-attempt self-update UserService is loaded by Shizuku outside R8 references.
 -keep class io.github.ccch1mneyyy.dsh_app.update.privileged.** { *; }
 
-# ONNX JNI looks up exception/value classes and constructors by their original names.
-# Without these, an inference error aborts the process instead of throwing OrtException.
--keep class ai.onnxruntime.** { *; }
+# 瘦身包不带本地语音：ONNX Runtime 已移除，原先的 ai.onnxruntime keep 规则随之删除。
 
 # Bouncy Castle is only called directly (the ADB certificate in phone.background,
 # libadb's pairing cipher) and no BC provider is registered, so R8 keeps what those
