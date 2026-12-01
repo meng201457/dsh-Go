@@ -13,6 +13,7 @@ import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../../state/android_features.dart';
 import '../../state/app_mode_state.dart';
+import '../../state/build_features.dart';
 import '../../state/engine_settings_state.dart';
 import '../../state/quick_panel_state.dart';
 import '../../state/settings_state.dart';
@@ -132,8 +133,9 @@ class InterfacePage extends ConsumerWidget {
             ),
           ],
         ),
-        ValueListenableBuilder(
-          valueListenable: Feel.prefs,
+        if (feelAvailable)
+          ValueListenableBuilder(
+            valueListenable: Feel.prefs,
           builder: (context, feel, _) => SettingsSection(
             title: l10n.feelSection,
             children: [

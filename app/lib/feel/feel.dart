@@ -18,6 +18,7 @@ import 'package:flutter/widgets.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../state/build_features.dart';
 import 'feel_patterns.dart';
 
 export 'feel_patterns.dart' show Haptic;
@@ -194,6 +195,14 @@ abstract final class Feel {
   /// At startup: the stored choices, what the platform can do, the patterns, and the sounds when
   /// they are on (the launch sound first: it is the one wanted soonest).
   static Future<void> load() async {
+    // 瘦身包不带声音与触感：不读偏好、不探测 dsh/feel、不加载音频。
+    // 其余调用点都只看 prefs（haptics/sounds/streamHaptics），这里全关即整体静音。
+    if (!feelAvailable) {
+      (_prefsLoaded = Completer<void>()).complete();
+      (_launchReady = Completer<void>()).complete();
+      prefs.value = const FeelPrefs(haptics: false, streamHaptics: false, sounds: false, launchSound: false);
+      return;
+    }
     final prefsLoaded = _prefsLoaded = Completer<void>();
     _launchReady = Completer<void>();
     try {

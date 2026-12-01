@@ -16,12 +16,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
-import '../phone/phone_channel.dart';
 import '../speech/deepseek_speech.dart';
 import '../speech/speech_audio.dart';
 import '../speech/speech_out.dart';
 import '../state/android_features.dart';
-import 'companion_agent_phone_tools.dart' show companionPhoneWindow;
 import 'companion_voice_source.dart';
 
 enum CompanionVoiceEventType {
@@ -606,24 +604,4 @@ class CompanionPhoneLines {
     if (stepped) _lineFrom = words.length;
     return (line: line, say: say);
   }
-}
-
-/// Each time the person stops her phone work from outside her room (the
-/// island, the pill, the notification): a task of hers seen running, now
-/// stopped by them. Her voice stops with it.
-Stream<void> companionPhoneUserStops(Stream<PhoneStatus> statuses) {
-  final running = <String>{};
-  return statuses.expand((status) {
-    var stopped = false;
-    for (final task in status.tasks) {
-      final id = task.sessionId;
-      if (id == null || companionPhoneWindow(id) == null) continue;
-      if (!task.stopped) {
-        running.add(id);
-      } else if (running.remove(id) && task.stopSource == 'USER') {
-        stopped = true;
-      }
-    }
-    return [if (stopped) null];
-  });
 }

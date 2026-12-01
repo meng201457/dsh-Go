@@ -10,7 +10,6 @@ import '../speech/speech_settings.dart' show companionEffectiveVoiceProvider;
 
 import '../state/companion_agent_state.dart';
 import '../state/models_state.dart' show modelSelectionScopeProvider;
-import '../state/phone_state.dart' show phoneChannelProvider;
 import 'companion_agent.dart';
 import 'companion_agent_task_ui.dart';
 import 'companion_float.dart';
@@ -38,7 +37,7 @@ final companionAlwaysOnOwnerProvider = Provider<CompanionAlwaysOnOwner>((ref) {
   });
   ref.listen(petOverlayProvider, (previous, value) {
     // Her phone work hides her floating self; what she says meanwhile goes on.
-    if (previous?.showing == true && !value.showing && !owner._onPhone) owner._hush();
+    if (previous?.showing == true && !value.showing) owner._hush();
   });
   ref.listen(companionNameProvider, (_, value) => owner._rename(value));
   ref.onDispose(owner.close);
@@ -89,7 +88,6 @@ class CompanionAlwaysOnOwner {
   bool? _sentRunning;
   int _sentSteps = 0;
   CompanionPhoneLines _phoneLines = CompanionPhoneLines();
-  StreamSubscription<void>? _phoneStops;
   bool _fromFloat = false;
   final _spokenReplies = <String>{};
   final _voices = <String, ({String bubble, int chars, int utterance, bool ambient})>{};
@@ -266,7 +264,6 @@ class CompanionAlwaysOnOwner {
             : parsed.words);
     final words = parsed?.words;
     final steps = agent.phoneSteps;
-    _watchPhoneStops(_onPhone);
     if (reply == null || visible.isEmpty) return;
     // Her status can stay put while her words go on: those are still heard.
     final fresh = visible != _sentText || _sentRunning != agent.running || steps != _sentSteps;
@@ -320,19 +317,6 @@ class CompanionAlwaysOnOwner {
       );
     }
     if (fresh) _postReply(reply, raw, visible);
-  }
-
-  bool get _onPhone => agent.running && agent.phoneSteps > 0;
-
-  /// While she works on the phone, the person stopping it from the island or
-  /// pill stops her voice too.
-  void _watchPhoneStops(bool onPhone) {
-    if (onPhone) {
-      _phoneStops ??= companionPhoneUserStops(ref.read(phoneChannelProvider).statusChanges).listen((_) => _hush());
-    } else if (_phoneStops != null) {
-      unawaited(_phoneStops!.cancel());
-      _phoneStops = null;
-    }
   }
 
   /// The reply update still waiting in [_notificationQueue].
@@ -436,7 +420,6 @@ class CompanionAlwaysOnOwner {
     overlay.setCompanionActionHandler(null);
     unawaited(_input.cancel());
     unawaited(_voiceEvents.cancel());
-    _watchPhoneStops(false);
     _screen.dispose();
     _screenRoute?.close();
   }

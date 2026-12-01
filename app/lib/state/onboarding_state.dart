@@ -51,8 +51,7 @@ enum SetupStep {
   /// 选择外观.
   appearance,
 
-  /// 想让 DSH Go 帮你做哪些事, and the permissions that takes.
-  access,
+  // 瘦身包没有手机操控：原来还有「想让 DSH Go 帮你做哪些事」这一步，已经删掉。
 
   /// 连接 DeepSeek.
   connect,

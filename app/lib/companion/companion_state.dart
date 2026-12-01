@@ -12,7 +12,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../state/connection_state.dart';
 import '../state/hosts_state.dart';
-import '../state/phone_state.dart' show phoneChannelProvider;
 import '../state/sessions_state.dart';
 import 'companion_pack.dart' show companionBundledCharacterKey;
 
@@ -376,15 +375,6 @@ final companionLocalSessionIdsProvider = Provider<Set<String>>((ref) {
       if ((key == _hostKey(HostRef.local) || key.startsWith(prefix)) && value.full && !value.inlinePersona)
         value.sessionId,
   };
-});
-
-/// Watched by the app: keeps native's copy of [companionLocalSessionIdsProvider].
-final companionPhoneSessionsBridgeProvider = Provider<void>((ref) {
-  ref.listen(companionLocalSessionIdsProvider, (previous, next) {
-    if (previous == null || !setEquals(previous, next)) {
-      unawaited(ref.read(phoneChannelProvider).setCompanionSessions(next));
-    }
-  }, fireImmediately: true);
 });
 
 /// How she talks (docs/design/companion.md §7).

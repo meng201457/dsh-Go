@@ -168,11 +168,9 @@ Future<GateRig> pumpGate(
   return GateRig(fake, account, ProviderScope.containerOf(tester.element(find.byType(RootGate))), starts);
 }
 
-/// 外观's 继续, then 跳过 on 想让 DSH Go 帮你做哪些事: on to what comes next.
+/// 外观's 继续: on to what comes next (瘦身包没有手机操控，中间不再有权限引导那一步).
 Future<void> pastAppearance(WidgetTester tester) async {
   await tester.tap(find.widgetWithText(FilledButton, '继续'));
-  await frames(tester);
-  await tester.tap(find.widgetWithText(TextButton, '跳过'));
   await frames(tester);
 }
 

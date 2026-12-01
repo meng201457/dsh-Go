@@ -11,7 +11,6 @@ import 'package:dsh_app/state/appearance_state.dart';
 import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/onboarding_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
-import 'package:dsh_app/ui/onboarding/access_step.dart';
 import 'package:dsh_app/ui/onboarding/appearance_step.dart';
 import 'package:dsh_app/ui/onboarding/connect_page.dart';
 import 'package:dsh_app/ui/onboarding/onboarding_flow.dart';
@@ -56,7 +55,6 @@ void main() {
     test('back on the page it was on, whatever the unpack did meanwhile', () {
       for (final status in [missingStatus, installingStatus, failedStatus, stoppedStatus]) {
         expect(at(SetupStep.appearance, status), OnboardingStep.appearance, reason: '${status.phase}');
-        expect(at(SetupStep.access, status), OnboardingStep.access, reason: '${status.phase}');
         expect(at(SetupStep.connect, status), OnboardingStep.apiKey, reason: '${status.phase}');
       }
     });
@@ -155,25 +153,6 @@ void main() {
       // No engine to start while it unpacks.
       expect(rig.engineStarts, isEmpty);
       expect(rig.runtime.calls, ['install']);
-    });
-
-    testWidgets('after 外观, what DSH Go should do: step 3 of 4, beside the unpack, kept on a relaunch', (tester) async {
-      final rig = await pumpGate(tester);
-      await chooseThisPhone(tester);
-      rig.runtime.unpack(0.3);
-      await tester.tap(find.widgetWithText(FilledButton, '继续'));
-      await frames(tester);
-      expect(find.byType(AccessStepPage), findsOneWidget);
-      expect(find.text('想让 DSH Go 帮你做哪些事'), findsOneWidget);
-      expect(find.bySemanticsLabel('第 3 步，共 4 步'), findsOneWidget);
-      expect(_capsuleText('运行环境 30%'), findsOneWidget);
-      expect(rig.prefs.setupStep, SetupStep.access);
-      expect(rig.runtime.calls, ['install']);
-
-      await tester.tap(find.widgetWithText(TextButton, '跳过'));
-      await frames(tester);
-      expect(find.byType(ConnectPage), findsOneWidget);
-      expect(find.bySemanticsLabel('第 4 步，共 4 步'), findsOneWidget);
     });
 
     testWidgets('choices on 外观 apply at once', (tester) async {

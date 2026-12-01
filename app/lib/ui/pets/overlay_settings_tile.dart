@@ -1,7 +1,7 @@
 // 宠物设置's 「App 外显示」 group (docs/design/pets.md §2.7, §6.4, §8): the
 // switch, 有事时显示 / 一直显示, 「未授权」 with a way back to the permission,
 // 悬浮窗里显示 (the pixel pet or the companion from her room) with its 取景,
-// the restricted-settings guide on Android 13+, and 今天不再显示. Mounted by
+// the restricted-settings notice (its guide page went with 手机操控), and
 // `PetSettingsPage`.
 
 import 'dart:async';
@@ -16,7 +16,6 @@ import '../../pets/overlay_channel.dart';
 import '../../pets/pet_prefs.dart';
 import '../common/expand_reveal.dart';
 import '../common/risk_notice.dart';
-import '../phone/restricted_settings_guide.dart';
 import '../settings/settings_widgets.dart';
 
 /// 「App 外显示」. Nothing without the native side (tests, desktop).
@@ -80,16 +79,8 @@ class _PetOverlaySettingsSectionState extends ConsumerState<PetOverlaySettingsSe
         ),
         if (on) const _OverlayRendererTile(),
         if (on) const _OverlayFramingTile(),
-        if (restricted)
-          SettingsTile(
-            title: l10n.botsPetSwitchDisabled,
-            value: Text(l10n.botsPetRestrictedSettings),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => const RestrictedSettingsGuidePage(target: RestrictedTarget.overlay),
-              ),
-            ),
-          ),
+        // 瘦身包没有手机操控：受限设置的引导页随 lib/ui/phone 一起删了，这里只说明原因。
+        if (restricted) SettingsTile(title: l10n.botsPetSwitchDisabled, value: Text(l10n.botsPetRestrictedSettings)),
         if (on && s.snoozed)
           SettingsTile(
             title: l10n.botsPetHiddenToday,

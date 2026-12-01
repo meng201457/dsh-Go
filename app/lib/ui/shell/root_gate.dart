@@ -68,7 +68,6 @@ OnboardingStep? initialOnboardingStep({
     final connected = hasApiKey || hasCustomProvider || prefs.keySkipped;
     return switch (resume) {
       SetupStep.appearance => OnboardingStep.appearance,
-      SetupStep.access => OnboardingStep.access,
       SetupStep.connect when !connected => OnboardingStep.apiKey,
       _ => needsRuntime ? OnboardingStep.finishing : null,
     };
@@ -193,12 +192,8 @@ class _RootGateState extends ConsumerState<RootGate> {
     unawaited(showUsagePrivacyNotice(context, platform: ref.read(operatingSystemProvider)));
   }
 
+  /// 瘦身包没有手机操控：外观之后直接进连接，不再有权限引导那一步。
   void _afterAppearance() {
-    unawaited(_prefs.setSetupStep(SetupStep.access));
-    _goTo(OnboardingStep.access);
-  }
-
-  void _afterAccess() {
     final connected = ref.read(settingsProvider).hasModelAccess || ref.read(onboardingPrefsProvider).keySkipped;
     if (connected) return _finishBeside();
     unawaited(_prefs.setSetupStep(SetupStep.connect));
@@ -299,7 +294,7 @@ class _RootGateState extends ConsumerState<RootGate> {
   void _resumeBeside(SetupStep? saved, RuntimeStatus status) {
     if (saved == null) return;
     _beside = switch (_step) {
-      OnboardingStep.appearance || OnboardingStep.access || OnboardingStep.apiKey || OnboardingStep.finishing => true,
+      OnboardingStep.appearance || OnboardingStep.apiKey || OnboardingStep.finishing => true,
       _ => false,
     };
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -391,7 +386,6 @@ class _RootGateState extends ConsumerState<RootGate> {
           onLocal: _chooseRuntime ? _chooseLocal : null,
           onTavern: _chooseRuntime && tavernAvailable ? _chooseTavern : null,
           onAppearanceDone: _afterAppearance,
-          onAccessDone: _afterAccess,
           onFinished: _afterFinishing,
           onRemote: _useRemote,
           onWelcomeDone: () {

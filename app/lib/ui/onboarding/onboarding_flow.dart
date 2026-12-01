@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import 'access_step.dart';
 import 'appearance_step.dart';
 import 'connect_page.dart';
 import 'onboarding_scaffold.dart';
@@ -12,11 +11,10 @@ import 'welcome_page.dart';
 ///
 /// On this phone, first run sets up while the runtime unpacks
 /// (docs/design/onboarding-parallel-setup.md): [runtime] asks where DSH runs,
-/// [appearance], [access] (what DSH Go should do, and the permissions for it)
-/// and [apiKey] follow while it unpacks, and [finishing] waits for whatever
-/// is left of it. Upgrades, resets and a phone that only needs a key go
-/// [runtime] (the unpack itself) → [apiKey].
-enum OnboardingStep { welcome, runtime, appearance, access, apiKey, finishing }
+/// [appearance] and [apiKey] follow while it unpacks, and [finishing] waits
+/// for whatever is left of it. Upgrades, resets and a phone that only needs a
+/// key go [runtime] (the unpack itself) → [apiKey].
+enum OnboardingStep { welcome, runtime, appearance, apiKey, finishing }
 
 /// Moves between the first-run pages. The step itself is owned by the root
 /// gate, which also decides where a returning user resumes.
@@ -36,7 +34,6 @@ class OnboardingFlow extends StatefulWidget {
     this.onLocal,
     this.onTavern,
     this.onAppearanceDone,
-    this.onAccessDone,
     this.onFinished,
     this.beside = false,
   });
@@ -61,9 +58,6 @@ class OnboardingFlow extends StatefulWidget {
   final VoidCallback? onTavern;
 
   final VoidCallback? onAppearanceDone;
-
-  /// Past 想让 DSH Go 帮你做哪些事 (picked and walked, or skipped).
-  final VoidCallback? onAccessDone;
 
   /// The unpack [OnboardingStep.finishing] waited for is done.
   final VoidCallback? onFinished;
@@ -97,7 +91,6 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
         onTavern: widget.onTavern,
       ),
       OnboardingStep.appearance => AppearanceStepPage(onDone: widget.onAppearanceDone ?? () {}),
-      OnboardingStep.access => AccessStepPage(onDone: widget.onAccessDone ?? () {}),
       OnboardingStep.apiKey => ConnectPage(onDone: widget.onKeyDone),
       OnboardingStep.finishing => RuntimeSetupPage(
         onDone: widget.onFinished ?? widget.onRuntimeDone,
@@ -106,10 +99,9 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
       ),
     };
     // The step bar counts the questions: where DSH runs, then (on this
-    // phone, first run) the look and what DSH Go should do, then the
-    // connection.
+    // phone, first run) the look, then the connection.
     final steps = widget.chooseRuntime || widget.beside
-        ? const [OnboardingStep.runtime, OnboardingStep.appearance, OnboardingStep.access, OnboardingStep.apiKey]
+        ? const [OnboardingStep.runtime, OnboardingStep.appearance, OnboardingStep.apiKey]
         : const [OnboardingStep.runtime, OnboardingStep.apiKey];
     final index = steps.indexOf(step);
     return OnboardingSwitcher(
