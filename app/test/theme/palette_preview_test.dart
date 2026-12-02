@@ -3,7 +3,6 @@
 //
 //   DSH_PALETTE_PREVIEW=<out dir> flutter test test/theme/palette_preview_test.dart
 
-import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -15,10 +14,8 @@ import 'package:dsh_app/state/drawer_view_state.dart';
 import 'package:dsh_app/state/onboarding_state.dart';
 import 'package:dsh_app/state/sessions_state.dart' as sessions;
 import 'package:dsh_app/state/settings_state.dart';
-import 'package:dsh_app/state/voice_state.dart';
 import 'package:dsh_app/ui/chat/chat_screen.dart';
 import 'package:dsh_app/ui/chat/empty_state.dart';
-import 'package:dsh_app/ui/chat/voice/voice_bridge.dart';
 import 'package:dsh_app/ui/chat/widgets/live_clock.dart';
 import 'package:dsh_app/ui/chat/widgets/whale_tail.dart';
 import 'package:dsh_app/ui/settings/settings_screen.dart';
@@ -46,16 +43,6 @@ class _Fixed extends AppearanceController {
 
   @override
   AppearanceSettings build() => AppearanceSettings(presetId: id, loaded: true);
-}
-
-/// A microphone that never answers: the chat's capability probe stays
-/// pending instead of landing after the screen is gone.
-class _QuietVoice implements VoiceBridge {
-  @override
-  Future<VoiceCapabilities> capabilities() => Completer<VoiceCapabilities>().future;
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 /// Stand-in behind the open drawer: the page itself.
@@ -121,7 +108,6 @@ void main() {
             accountWalletBalanceProvider.overrideWithValue(null),
             if (name == '聊天') ...[
               ...ChatHarness(session: 's1', states: {'s1': conversationState()}).overrides,
-              voiceBridgeProvider.overrideWithValue(_QuietVoice()),
             ] else ...[
               localConnectionProvider.overrideWith(FakeConnection.new),
               localRuntimeProvider.overrideWith(

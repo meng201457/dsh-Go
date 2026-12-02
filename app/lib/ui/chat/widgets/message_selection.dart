@@ -12,19 +12,18 @@ import 'package:flutter/scheduler.dart';
 
 import '../../../feel/feel.dart';
 import '../../../l10n/l10n.dart';
-import '../../speech/speech_ui.dart';
 import '../../theme/theme.dart';
 import '../secret_mask.dart';
 import 'message_menu.dart';
 
 /// A message's text, selectable where it is: a long-press selects the word
 /// under the finger, the handles drag the range. The toolbar over the
-/// selection offers copy, quote ([onQuote]), share, read aloud, more ([onMore],
+/// selection offers copy, quote ([onQuote]), share, more ([onMore],
 /// the message menu), and select all. Editable prompts put [onEdit] first.
 ///
 /// It copies and shares what is drawn (a masked credential stays
-/// masked; the eye shows it, the menu's 「复制」 takes the original); 朗读
-/// leaves credentials out ([speakableSelection]).
+/// masked; the eye shows it, the menu's 「复制」 takes the original).
+/// 瘦身包不带声音：朗读/语音通话/本机语音模型已删除，划词「朗读」随之移除。
 class MessageSelection extends StatefulWidget {
   const MessageSelection({
     super.key,
@@ -118,15 +117,6 @@ class _MessageSelectionState extends State<MessageSelection> with AutomaticKeepA
       // Keep the full menu visible when edit takes a slot on a narrow screen.
       if (onEdit != null) ?more,
       ?item(ContextMenuButtonType.share),
-      if (some)
-        ContextMenuButtonItem(
-          label: MessageAction.readAloud.label,
-          onPressed: () {
-            region.hideToolbar();
-            // Its own id: another passage starts over, the same one stops.
-            readAloudReply(this.context, 'selection:$selected', speakableSelection(selected, widget.text));
-          },
-        ),
       if (onEdit == null) ?more,
       ?item(ContextMenuButtonType.selectAll),
       ...system.where((i) => !ours.contains(i.type)),

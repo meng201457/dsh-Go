@@ -4,9 +4,6 @@ import 'dart:convert';
 import 'package:dsh_app/state/attachments.dart';
 import 'package:dsh_app/state/draft_store.dart';
 import 'package:dsh_app/state/sessions_state.dart';
-import 'package:dsh_app/state/voice_state.dart';
-import 'package:dsh_app/ui/chat/composer.dart';
-import 'package:dsh_app/ui/chat/voice/voice_bridge.dart';
 import 'package:dsh_app/ui/chat/chat_screen.dart';
 import 'package:dsh_app/ui/chat/widgets/attachments.dart';
 import 'package:dsh_app/ui/theme/app_icons.dart';
@@ -16,7 +13,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/harness.dart';
-import 'support/composer_fakes.dart';
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -144,29 +140,6 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
   });
 
-  testWidgets('switching conversations cancels active dictation', (tester) async {
-    usePhoneView(tester);
-    mockClipboard(tester);
-    final bridge = FakeVoiceBridge();
-    final harness = ChatHarness(session: 'a');
-    await tester.pumpWidget(
-      testApp(const ChatScreen(), overrides: [...harness.overrides, voiceBridgeProvider.overrideWithValue(bridge)]),
-    );
-    await pumpFrames(tester);
-    final voice = tester.widget<Composer>(find.byType(Composer)).voice!;
-    await voice.start();
-    bridge.emit(const VoicePartial('听写内容'));
-    await tester.pump();
-    expect(voice.active, isTrue);
-    final container = ProviderScope.containerOf(tester.element(find.byType(ChatScreen)));
-    container.read(currentSessionProvider.notifier).select('b');
-    await tester.pump();
-    expect(bridge.calls, contains('cancel'));
-    expect(voice.active, isFalse);
-    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
-    await tester.pumpWidget(const SizedBox());
-    await tester.pump(const Duration(milliseconds: 500));
-  });
 
   testWidgets('sending a new conversation leaves the next new draft empty', (tester) async {
     usePhoneView(tester);

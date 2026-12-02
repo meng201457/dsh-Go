@@ -1,24 +1,20 @@
 // The composer's round keys sit in its capsule like a pill's end caps: on one
 // line, the gap above, below and beside each key is the same, and the + on
 // the left mirrors the send key on the right. Taller (multi-line) input keeps
-// the keys at the bottom with the same bottom and side gaps. With voice, the
-// mic takes the send key's place on an empty draft, and while dictating the
-// ✕ takes the +'s: all four are the same 36 circle in the same two seats. A new
-// line grows the capsule from its bottom edge, and a pinned list follows it.
+// the keys at the bottom with the same bottom and side gaps. A new line grows
+// the capsule from its bottom edge, and a pinned list follows it.
+//
+// 瘦身包不带声音：朗读/语音通话/本机语音模型已删除，麦克风/听写态的几何断言一并移除。
 
 import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/ui/chat/chat_screen.dart';
 import 'package:dsh_app/ui/chat/composer.dart';
-import 'package:dsh_app/ui/chat/mention/mention_text_controller.dart';
-import 'package:dsh_app/ui/chat/voice/voice_controller.dart';
-import 'package:dsh_app/ui/chat/voice/voice_widgets.dart';
 import 'package:dsh_app/ui/chat/widgets/attachments.dart';
 import 'package:dsh_app/ui/theme/app_icons.dart';
 import 'package:dsh_app/ui/theme/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'support/composer_fakes.dart';
 import 'support/harness.dart';
 import 'support/sample_chat.dart';
 
@@ -26,7 +22,6 @@ Future<TextEditingController> _pump(
   WidgetTester tester, {
   String text = '',
   double textScale = 1,
-  VoiceInputController? voice,
   bool running = false,
   bool stopping = false,
   bool waiting = false,
@@ -58,7 +53,6 @@ Future<TextEditingController> _pump(
                   onSend: () {},
                   onStop: onStop ?? () {},
                   leading: AttachButton(onPressed: () {}),
-                  voice: voice,
                 ),
               ),
             ],
@@ -79,9 +73,6 @@ Rect _send(WidgetTester tester) => _round(tester, AppIcons.send);
 Rect _round(WidgetTester tester, IconData icon) =>
     tester.getRect(find.ancestor(of: find.byIcon(icon), matching: find.byType(AnimatedContainer)).first);
 
-Rect _cancel(WidgetTester tester) =>
-    tester.getRect(find.ancestor(of: find.byIcon(AppIcons.close), matching: find.byType(Container)).first);
-
 /// The two keys sit like end caps: same size, same gap to every edge.
 void _expectEndCaps(WidgetTester tester, Rect left, Rect right) {
   final capsule = _capsule(tester);
@@ -92,17 +83,6 @@ void _expectEndCaps(WidgetTester tester, Rect left, Rect right) {
   for (final key in [left, right]) {
     expect(capsule.bottom - key.bottom, moreOrLessEquals(side, epsilon: 0.5));
   }
-}
-
-VoiceInputController _voice(TextEditingController input) {
-  final voice = VoiceInputController(
-    input: input,
-    bridge: FakeVoiceBridge(),
-    client: () => null,
-    observeLifecycle: false,
-  );
-  addTearDown(voice.dispose);
-  return voice;
 }
 
 void main() {
@@ -234,42 +214,4 @@ void main() {
     expect(tester.widget<AnimatedSwitcher>(swap).switchInCurve, AppMotion.enter);
   });
 
-  for (final scale in [1.0, 1.3]) {
-    testWidgets('the mic mirrors the + on an empty draft (text ×$scale)', (tester) async {
-      final input = MentionTextController();
-      await _pump(tester, input: input, voice: _voice(input), textScale: scale);
-      await tester.pump();
-      final mic = _round(tester, AppIcons.voice);
-      final plus = _plus(tester);
-      _expectEndCaps(tester, plus, mic);
-      expect(mic.top - _capsule(tester).top, plus.top - _capsule(tester).top);
-    });
-  }
-
-  testWidgets('dictating: ✕ and ■ in the same seats, the level bars lower '
-      'than the keys and centred on them', (tester) async {
-    final input = MentionTextController();
-    final voice = _voice(input);
-    await _pump(tester, input: input, voice: voice);
-    await tester.pump();
-    final empty = _capsule(tester);
-    final plus = _plus(tester);
-    await voice.start();
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(voice.phase, VoicePhase.listening);
-
-    final cancel = _cancel(tester);
-    final stop = _round(tester, AppIcons.stopGenerating);
-    expect(cancel, plus);
-    _expectEndCaps(tester, cancel, stop);
-    expect(_capsule(tester), empty);
-
-    final bars = tester.getRect(find.byType(VoiceWaveform));
-    expect(bars.height, 36);
-    expect(bars.center.dy, moreOrLessEquals(stop.center.dy, epsilon: 0.5));
-    expect(VoiceWaveform.maxHeight, lessThan(stop.height));
-    // The bars sit next to the stop key like the context ring does.
-    expect(stop.left - bars.right, moreOrLessEquals(2, epsilon: 0.5));
-  });
 }

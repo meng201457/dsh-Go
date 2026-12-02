@@ -1,5 +1,7 @@
 // The composer owns its own text: a key rebuilds it, not her room. The send /
-// stop / voice key follows the field (a composing IME included) and a clear.
+// stop key follows the field (a composing IME included) and a clear.
+//
+// 瘦身包不带声音：朗读/语音通话/本机语音模型已删除，麦克风键的用例随之改为空闲发送键。
 
 import 'package:dsh_app/l10n/gen/app_localizations.dart';
 import 'package:dsh_app/ui/companion/companion_chrome.dart';
@@ -57,11 +59,8 @@ void main() {
           hint: '和她说点什么',
           running: false,
           busy: false,
-          listening: false,
-          voiceAvailable: true,
           onSend: () => sent++,
           onStop: () {},
-          onVoice: () {},
         ),
       ),
     );
@@ -90,14 +89,14 @@ void main() {
     await tester.pump();
     expect(sent, 1);
 
-    // Cleared: her voice key is back, still without the page.
+    // Cleared: the idle key is back, still without the page.
     input.clear();
     await tester.pump();
     // The key's switch-out animation keeps the old key a moment.
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump();
     expect(find.byKey(const ValueKey('send')), findsNothing);
-    expect(find.byKey(const ValueKey('voice')), findsOneWidget);
+    expect(find.byKey(const ValueKey('idle')), findsOneWidget);
     expect(probe.currentState!.builds, parentBuilds);
   });
 
@@ -115,11 +114,8 @@ void main() {
           hint: '和她说点什么',
           running: true,
           busy: false,
-          listening: false,
-          voiceAvailable: true,
           onSend: () {},
           onStop: () => stopped++,
-          onVoice: () {},
         ),
       ),
     );

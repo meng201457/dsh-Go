@@ -7,13 +7,12 @@ import 'package:dsh_app/pets/pet_overlay_actions.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../test/chat/support/composer_fakes.dart' show silentWav;
-
 class _LoopbackHttp extends HttpOverrides {}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  test('dev fixture sends real HTTP prompts, approvals, questions and local speech', () async {
+  // 瘦身包不带声音：朗读/语音通话/本机语音模型已删除，探针不再有本地识别那一步。
+  test('dev fixture sends real HTTP prompts, approvals and questions', () async {
     final previous = HttpOverrides.current;
     HttpOverrides.global = _LoopbackHttp();
     final p = await PetActionsProbe.start();
@@ -29,7 +28,7 @@ void main() {
       }
 
       final offer = await call('askTarget');
-      expect(offer['voice'], 'ready');
+      expect(offer['voice'], 'off');
       expect(
         await call('ask', {
           'offer': offer['offer'],
@@ -63,10 +62,6 @@ void main() {
         );
       }
       expect(p.snapshot['answerCount'], 3);
-      final before = p.snapshot['promptCount'];
-      expect(await call('transcribe', {'wav': silentWav(1)}), {'text': probeTranscript});
-      expect(p.snapshot['speechCount'], 1);
-      expect(p.snapshot['promptCount'], before, reason: 'Transcription must not submit a prompt');
       final outcomes = p.lines.value
           .where((e) => e['endpoint'] == r'$events/result')
           .map((e) => (e['args'] as Map)['outcome'])

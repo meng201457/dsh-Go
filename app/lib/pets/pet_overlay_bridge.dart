@@ -10,12 +10,10 @@ import '../companion/companion_float.dart';
 import '../state/android_features.dart';
 import '../state/live_activity_state.dart';
 import '../state/notify_state.dart';
-import '../ui/common/app_dialog.dart';
 import 'overlay_channel.dart';
 import 'pet_overlay_actions.dart';
 import 'pet_signals.dart';
 import 'pet_state.dart';
-import 'pet_voice_dialog.dart';
 
 /// Where states go: the overlay's channel (`dsh/pet_overlay`).
 final petOverlayPushProvider = Provider<Future<void> Function(PetState state)>(
@@ -61,36 +59,9 @@ class PetOverlayBridge extends ConsumerStatefulWidget {
   ConsumerState<PetOverlayBridge> createState() => _PetOverlayBridgeState();
 }
 
+// 瘦身包不带声音：朗读/语音通话/本机语音模型已删除，悬浮麦克风的兜底对话
+// （voiceFallback）一并移除，这里只负责把状态喂给它。
 class _PetOverlayBridgeState extends ConsumerState<PetOverlayBridge> {
-  late final PetOverlayChannel _channel;
-  bool _voiceOpen = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _channel = ref.read(petOverlayChannelProvider);
-    _channel.voiceFallback = (text) async {
-      if (!mounted || _voiceOpen) return text;
-      _voiceOpen = true;
-      try {
-        return await showAppDialog<String>(
-              context: context,
-              barrierDismissible: false,
-              builder: (_) => PetVoiceDialog(text: text),
-            ) ??
-            text;
-      } finally {
-        _voiceOpen = false;
-      }
-    };
-  }
-
-  @override
-  void dispose() {
-    _channel.voiceFallback = null;
-    super.dispose();
-  }
-
   @override
   Widget build(BuildContext context) {
     ref.listen<void>(petOverlayBridgeProvider, (_, _) {});

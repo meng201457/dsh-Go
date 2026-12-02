@@ -12,7 +12,6 @@ import 'package:dsh_app/links/app_links.dart';
 import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/state/android_features.dart';
 import 'package:dsh_app/state/sessions_state.dart';
-import 'package:dsh_app/state/voice_state.dart';
 import 'package:dsh_app/ui/chat/chat_screen.dart';
 import 'package:dsh_app/ui/chat/widgets/attachments.dart';
 import 'package:dsh_app/ui/shell/system_entry_host.dart';
@@ -23,7 +22,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../chat/support/composer_fakes.dart';
 import '../chat/support/harness.dart';
 
 /// A native plugin: holds pushes until `ready`, answers `setRecent`.
@@ -82,7 +80,6 @@ class _Shell extends StatelessWidget {
 }
 
 late _Native _shares;
-late FakeVoiceBridge _voice;
 
 Future<ProviderContainer> _pump(WidgetTester tester, ChatHarness harness, {String? operatingSystem}) async {
   usePhoneView(tester);
@@ -93,7 +90,6 @@ Future<ProviderContainer> _pump(WidgetTester tester, ChatHarness harness, {Strin
       overrides: [
         ...harness.overrides,
         if (operatingSystem != null) operatingSystemProvider.overrideWithValue(operatingSystem),
-        voiceBridgeProvider.overrideWithValue(_voice),
       ],
     ),
   );
@@ -132,7 +128,6 @@ void main() {
         try {
           _shares = _Native(tester, 'dsh/share', 'share');
           _Native(tester, 'dsh/shortcuts', 'entry');
-          _voice = FakeVoiceBridge();
           final container = await _pump(
             tester,
             ChatHarness(session: fullTarget ? 's1' : null, states: {'s1': const ChatState(loading: false)}),

@@ -71,7 +71,6 @@ enum SettingsPageId {
   pets,
   interface,
   notifications,
-  voice,
   voiceReading,
   performance,
   background,
@@ -473,18 +472,12 @@ final _pages = <SettingsPageMeta>[
     freq: Freq.medium,
     links: const ['notifications'],
   ),
-  SettingsPageMeta(
-    SettingsPageId.voice,
-    title: (l) => l.voiceSettingsTitle,
-    group: _general,
-    keywords: (l) => l.searchKwVoice,
-    ohosKeywords: (l) => l.harmonyKwVoice,
-    links: const ['voice'],
-  ),
+  // 瘦身包不带声音：朗读/语音通话/本机语音模型已删除，整页「语音」设置随之移除；
+  // 伙伴自己的声音设置还在。
   SettingsPageMeta(
     SettingsPageId.voiceReading,
     title: (l) => l.speechVoiceTitle,
-    parent: SettingsPageId.voice,
+    group: _general,
     keywords: (l) => l.searchKwVoiceReading,
     links: const ['voice-reading'],
   ),

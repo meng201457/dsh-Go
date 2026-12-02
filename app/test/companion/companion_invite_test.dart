@@ -569,7 +569,6 @@ void main() {
         expect(composer.input.text, isEmpty, reason: 'a failed send must not masquerade as a farewell gate');
         expect(composer.busy, isFalse);
         expect(composer.running, isFalse);
-        expect(composer.listening, isFalse);
         composer.focus.unfocus();
         await tester.pump();
         await room.wait(const Duration(seconds: 12));

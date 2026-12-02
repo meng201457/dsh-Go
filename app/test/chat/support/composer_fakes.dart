@@ -1,12 +1,13 @@
-// Fakes for the composer's `@` references and voice input: an RPC carrier
-// that answers like DSH 0.2.1-rc.2 did against a throwaway `dsh web`
+// Fakes for the composer's `@` references: an RPC carrier that answers like
+// DSH 0.2.1-rc.2 did against a throwaway `dsh web`
 // (`fileReferences/list`, `sessionReferenceResolver/candidates`,
-// `session/list`, `speech/*`), and a scripted voice bridge.
+// `session/list`).
+//
+// 瘦身包不带声音：朗读/语音通话/本机语音模型已删除，脚本化语音桥与
+// 静音 WAV / speech:catalog 夹具一并移除。
 
 import 'dart:async';
-import 'dart:typed_data';
 
-import 'package:dsh_app/ui/chat/voice/voice_bridge.dart';
 import 'package:dsh_client/dsh_client.dart';
 
 typedef RpcHandler = Object? Function(Map<String, Object?> args);
@@ -144,94 +145,4 @@ String _parent(String path) {
   return slash < 0 ? '' : path.substring(0, slash);
 }
 
-/// A voice bridge driven by the test.
-class FakeVoiceBridge implements VoiceBridge {
-  FakeVoiceBridge({
-    this.caps = const VoiceCapabilities(recognizer: true, recorder: true),
-    this.permission = VoicePermission.granted,
-  });
 
-  VoiceCapabilities caps;
-  VoicePermission permission;
-
-  /// What `stop` returns in recorder mode.
-  Uint8List? recording;
-
-  final calls = <String>[];
-  final _events = StreamController<VoiceEvent>.broadcast();
-
-  void emit(VoiceEvent event) => _events.add(event);
-
-  @override
-  Future<VoiceCapabilities> capabilities() async => caps;
-
-  @override
-  Future<VoicePermission> requestPermission() async {
-    calls.add('permission');
-    return permission;
-  }
-
-  @override
-  Future<void> openSettings() async => calls.add('settings');
-
-  @override
-  Stream<VoiceEvent> get events => _events.stream;
-
-  @override
-  Future<void> startRecognizer({String? language}) async => calls.add('recognizer');
-
-  @override
-  Future<void> startRecorder({required int maxSeconds}) async => calls.add('recorder:$maxSeconds');
-
-  @override
-  Future<Uint8List?> stop() async {
-    calls.add('stop');
-    return recording;
-  }
-
-  @override
-  Future<void> cancel() async => calls.add('cancel');
-}
-
-/// A canonical 16 kHz mono PCM16 WAV of [seconds] of silence.
-Uint8List silentWav(double seconds) {
-  final samples = (seconds * 16000).round();
-  final data = samples * 2;
-  final bytes = ByteData(44 + data);
-  void ascii(int at, String s) {
-    for (var i = 0; i < s.length; i++) {
-      bytes.setUint8(at + i, s.codeUnitAt(i));
-    }
-  }
-
-  ascii(0, 'RIFF');
-  bytes.setUint32(4, 36 + data, Endian.little);
-  ascii(8, 'WAVE');
-  ascii(12, 'fmt ');
-  bytes.setUint32(16, 16, Endian.little);
-  bytes.setUint16(20, 1, Endian.little);
-  bytes.setUint16(22, 1, Endian.little);
-  bytes.setUint32(24, 16000, Endian.little);
-  bytes.setUint32(28, 32000, Endian.little);
-  bytes.setUint16(32, 2, Endian.little);
-  bytes.setUint16(34, 16, Endian.little);
-  ascii(36, 'data');
-  bytes.setUint32(40, data, Endian.little);
-  return bytes.buffer.asUint8List();
-}
-
-/// `speech/catalog` with SenseVoice ready, as the voice-input bundle serves it.
-Map<String, Object?> readySpeechCatalog({String phase = 'standby'}) => {
-  'providers': [
-    {
-      'id': 'sensevoice-local',
-      'name': 'SenseVoice',
-      'location': 'host-local',
-      'languages': ['auto', 'zh', 'en'],
-      'preparation': {'phase': phase},
-    },
-  ],
-  'selection': {'providerId': 'sensevoice-local', 'language': 'auto'},
-  'maxAudioBytes': 4 * 1024 * 1024,
-  'maxDurationSeconds': 120,
-};

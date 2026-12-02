@@ -23,7 +23,6 @@ import '../update/update_config.dart' show updateRepo;
 import 'draft_store.dart';
 import 'notify_state.dart' show appForegroundProvider, chatOnScreenProvider;
 import 'sessions_state.dart' show currentSessionProvider;
-import 'voice_state.dart';
 
 /// The release switch: `--dart-define=DSH_STAR_PROMPT=true` on the public build.
 const starPromptEnabled = bool.fromEnvironment('DSH_STAR_PROMPT');
@@ -349,7 +348,6 @@ class StarPromptScene {
     this.onScreen = true,
     this.running = false,
     this.waiting = false,
-    this.voice = false,
     this.composing = false,
   });
 
@@ -363,19 +361,16 @@ class StarPromptScene {
   /// An approval or a question waits on the person.
   final bool waiting;
 
-  /// Dictation is on.
-  final bool voice;
-
   /// The keyboard is up, or the composer holds something unsent.
   final bool composing;
 
   /// Nothing the dialog would interrupt.
-  bool quietAt(Duration now) => onScreen && !running && !waiting && !voice && !composing;
+  /// 瘦身包不带声音：朗读/语音通话/本机语音模型已删除，不再有听写态。
+  bool quietAt(Duration now) => onScreen && !running && !waiting && !composing;
 
   @override
   String toString() =>
-      'StarPromptScene(onScreen: $onScreen, running: $running, waiting: $waiting, '
-      'voice: $voice, composing: $composing)';
+      'StarPromptScene(onScreen: $onScreen, running: $running, waiting: $waiting, composing: $composing)';
 }
 
 /// The scene from app state. Watching it keeps its sources alive, so the
@@ -387,7 +382,6 @@ final starPromptSceneProvider = Provider<StarPromptScene>((ref) {
     onScreen: ref.watch(appForegroundProvider) && ref.watch(chatOnScreenProvider),
     running: ref.watch(petFocusProvider)?.running ?? false,
     waiting: ref.watch(petPendingProvider).isNotEmpty,
-    voice: ref.watch(voiceInputActiveProvider),
     composing: draft != null && (draft.text.trimLeft().isNotEmpty || draft.attachments.isNotEmpty),
   );
 });

@@ -47,7 +47,6 @@ import '../../pets/pet_mood.dart' show PetEvent, PetEventKind;
 import '../../pets/pet_signals.dart' show petEventBusProvider;
 import '../../pets/pet_state.dart';
 import '../../speech/speech_settings.dart';
-import '../../speech/voice_cloud.dart';
 import '../../state/android_features.dart' show operatingSystemProvider;
 import '../../state/app_mode_state.dart';
 import '../../state/android_features.dart';
@@ -57,9 +56,6 @@ import '../../state/hosts_state.dart';
 import '../../state/models_state.dart';
 import '../../state/sessions_state.dart';
 import '../../state/settings_state.dart';
-import '../../state/voice_model_state.dart';
-import '../../state/voice_settings.dart';
-import '../../state/voice_state.dart';
 import '../../state/workshop_catalog_state.dart' show WorkshopKindFilter, workshopCatalogProvider;
 import '../../usage/usage_stats.dart';
 import '../../state/artifacts.dart' show sessionArtifactsProvider;
@@ -69,7 +65,6 @@ import '../chat/dsh_ui/dsh_ui_reply.dart' show dshUiStateFor;
 import '../chat/dsh_ui/dsh_ui_scope.dart';
 import '../chat/model_sheet.dart';
 import '../chat/render/markdown_image.dart' show MarkdownImageScope;
-import '../chat/voice/voice_controller.dart';
 import '../common/app_dialog.dart';
 import '../common/app_sheet.dart';
 import '../common/discard_guard.dart';
@@ -98,9 +93,7 @@ import 'companion_notices_page.dart';
 import 'companion_persona_page.dart';
 import 'companion_room_panel.dart';
 import '../../companion/companion_lines.dart';
-import '../../companion/companion_call.dart';
 import '../../companion/companion_roster.dart';
-import '../speech/voice_call_page.dart' show openVoiceCall;
 import 'companion_voice_page.dart';
 import 'companion_stage.dart';
 import 'companion_tasks_page.dart';
@@ -181,7 +174,6 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
   final _input = TextEditingController();
   final _focus = FocusNode();
   final _random = Random();
-  late final VoiceInputController _voice;
   late final List<_CompanionPageState> _rooms;
   bool _assistantVoicePending = false;
   bool _assistantReturnToApp = false;
@@ -429,8 +421,6 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
     if (tab != _CompanionTab.room) {
       _hush();
       _focus.unfocus();
-      // Dictation belongs to the room's composer, which is hidden now.
-      if (_voice.active) _voice.stop();
     }
     setState(() => _tab = tab);
   }
@@ -483,27 +473,7 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
     });
     ref.listenManual(companionSignalConsentProvider, (_, _) => _syncSignals());
     _boundLight = _light;
-    _voice = VoiceInputController(
-      input: _input,
-      bridge: ref.read(voiceBridgeProvider),
-      mode: () => ref.read(voiceSettingsProvider.notifier).ready(),
-      cloud: (mode) => ref.read(voiceCloudProvider)(mode),
-      cloudLikely: () => ref.read(voiceCloudLikelyProvider)(),
-      modelReady: () =>
-          mounted &&
-          (ref.read(activeConnectionProvider).value?.isLocal ?? false) &&
-          ref.read(voiceModelProvider).status == VoiceModelStatus.ready,
-      client: () => mounted ? ref.read(activeConnectionProvider).value?.client : null,
-      onRecognized: () {
-        final current = _currentRoom();
-        scheduleMicrotask(() {
-          if (current() && _input.text.trim().isNotEmpty) unawaited(_send());
-        });
-      },
-    );
-    // What dictation has to say (a notice, why it failed) comes in her bubble, not aloud.
-    _voice.onMessage = (message) => _say(message.text, aloud: false);
-    _voice.addListener(_voiceChanged);
+    // 瘦身包不带声音：朗读/语音通话/本机语音模型已删除，小屋输入框不再有听写。
     _agentEvents = ref.read(petEventBusProvider).events.listen(_onAgentEvent);
     _speaker = ref.read(companionSpeakerProvider);
     _ttsEvents = _speaker.events.listen(_onTts);
@@ -569,7 +539,8 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
     _acted();
     _retireGreeting();
     _hush();
-    unawaited(_voice.start());
+    // 瘦身包不带声音：助手入口只把光标放进输入框，不再自动听写。
+    _focus.requestFocus();
   }
 
   Future<void> _prepare() async {
@@ -624,8 +595,6 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
     unawaited(_ttsEvents?.cancel());
     _voiceNoticeTimer?.cancel();
     _agentPillTimer?.cancel();
-    _voice.removeListener(_voiceChanged);
-    _voice.dispose();
     _focus.dispose();
     _input.dispose();
     _bubbleWords.dispose();
@@ -723,7 +692,6 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
 
   @override
   void failed(Object error, {String? retry}) {
-    _call?.done();
     _submitFailures++;
     if (!mounted || !_attachment.isAttached) return;
     if (retry != null && _input.text.isEmpty) _input.text = retry;
@@ -757,8 +725,6 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
     _mapHandoff.close();
     _hush();
     _ttsReady = false;
-    _voice.removeListener(_voiceChanged);
-    unawaited(_voice.cancel());
   }
 
   @override
@@ -1579,7 +1545,7 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
   // ── Voice ────────────────────────────────────────────────────────────────
 
   /// On a call the call reads her words; the room itself stays quiet.
-  bool get _voiceOn => _call == null && _ttsReady && (ref.read(companionEffectiveVoiceProvider)?.on ?? false);
+  bool get _voiceOn => _ttsReady && (ref.read(companionEffectiveVoiceProvider)?.on ?? false);
 
   /// Ready to speak with [settings] (or silent when they are off).
   Future<void> _prepareVoice(CompanionVoiceSettings settings) async {
@@ -1687,14 +1653,8 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
 
   void _refreshMood() {
     if (_running || _sending) return;
-    _stage.command('mood', {'mood': _focus.hasFocus || _voice.active ? 'listening' : 'idle'});
+    _stage.command('mood', {'mood': _focus.hasFocus ? 'listening' : 'idle'});
     if (mounted) setState(() {});
-  }
-
-  void _voiceChanged() {
-    if (!mounted) return;
-    setState(() {});
-    _refreshMood();
   }
 
   /// Text changes tell only the initiative gate; the composer rebuilds itself (companion_chrome.dart).
@@ -1706,7 +1666,7 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
     if (_asleep) return CompanionActivity.sleeping;
     if (_sending || (_running && _bubble == null)) return CompanionActivity.thinking;
     if (_running) return CompanionActivity.speaking;
-    if (_focus.hasFocus || _voice.active) return CompanionActivity.listening;
+    if (_focus.hasFocus) return CompanionActivity.listening;
     return switch (_home) {
       'snack' => CompanionActivity.snacking,
       'play' => CompanionActivity.playing,
@@ -1731,8 +1691,7 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
     inputBusy: _memoryFollowupTicket == null && (_focus.hasFocus || _input.text.trim().isNotEmpty),
     generating: _sending || _running || (_agent.running && _attachment.preparingSignalId == null),
     // Her mouth still settling counts: the words may still be on their way out.
-    audioBusy:
-        _voice.active || (_settleTimer?.isActive ?? false) || (_ttsPending.isNotEmpty && _memoryFollowupTicket == null),
+    audioBusy: (_settleTimer?.isActive ?? false) || (_ttsPending.isNotEmpty && _memoryFollowupTicket == null),
     activityBusy: _home != 'idle' || _asleep || (_objectTimer?.isActive ?? false),
     approvalPending: _needsAttention,
     // The "take a look" pill is not here: it comes with the very signal she may
@@ -2000,7 +1959,6 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
     final store = _store;
     if (store == null || _installing || entry.active) return;
     _hush();
-    if (_voice.active || _voice.cancelling) await _voice.cancel();
     if (!mounted) return;
     setState(() {
       _installing = true;
@@ -2149,7 +2107,6 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
     _bindingEpoch++;
     _greetingPending = true;
     _hush();
-    if (_voice.active) unawaited(_voice.cancel());
     _bubbleTimer?.cancel();
     _settleTimer?.cancel();
     _objectTimer?.cancel();
@@ -2262,7 +2219,6 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
       }
     }
     _marksHandled = reply.marks.length;
-    if (_call case final call? when user != _callBaseline) call.reply(reply.words, running: running);
 
     final fresh = reply.words.length - _wordsSpoken;
     final aloud = _voiceOn && error == null;
@@ -2431,11 +2387,6 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
     _acted();
     _hush();
     _retireGreeting();
-    if (_voice.active || _voice.cancelling) {
-      final current = _currentRoom();
-      await _voice.cancel();
-      if (!mounted || !current() || _attachment.preparing) return false;
-    }
     _notesSelectionRoutes.clear();
     _bubbleTimer?.cancel();
     _objectTimer?.cancel();
@@ -2458,39 +2409,7 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
     return _submitCommits != commits || _submitFailures == failures;
   }
 
-  /// 语音通话 with her: the call page over the room, her as its backdrop,
-  /// each thing said sent the way a typed line is.
-  CompanionCallConversation? _call;
-  String? _callBaseline;
-
-  Future<void> _openCall() async {
-    _acted();
-    _hush();
-    _objectTimer?.cancel();
-    _focus.unfocus();
-    if (_voice.active || _voice.cancelling) await _voice.cancel();
-    if (!mounted) return;
-    final call = _call = CompanionCallConversation(
-      (text) async {
-        if (!mounted || _attachment.preparing || !_attachment.isAttached) return false;
-        _callBaseline = _baselineUser;
-        _retireGreeting();
-        setState(() {
-          _bubble = null;
-          _myLine = text.trim();
-        });
-        _stage.command('mood', {'mood': 'thinking'});
-        await _attachment.submit(text, voiceCall: true);
-        return true;
-      },
-      _stop,
-      fullMode: () => mounted && !_light,
-      session: () => mounted && !_light ? _sessionId : null,
-      waitingForOwner: () => _attachment.waitingForOwner,
-    );
-    await openVoiceCall(context, title: _name(context.l10n), conversation: call, backdrop: CallBackdrop.companion);
-    if (identical(_call, call)) _call = null;
-  }
+  // 瘦身包不带声音：朗读/语音通话/本机语音模型已删除，小屋的「语音通话」入口一并去掉。
 
   void _checkNotesSelectionRoute() {
     // Ordinary route widgets also report their observed current/ticker state.
@@ -4219,18 +4138,8 @@ class _CompanionPageState extends ConsumerState<CompanionPage>
                       hint: l10n.companionInputHint(name),
                       running: _running,
                       busy: _sending,
-                      listening: _voice.active,
-                      voiceAvailable: _voice.available,
                       onSend: _send,
                       onStop: _stop,
-                      onCall: _openCall,
-                      onVoice: () {
-                        // Reaching for the microphone is already doing something.
-                        _acted();
-                        // Her voice off before the microphone opens.
-                        _hush();
-                        _voice.active ? _voice.stop() : _voice.start();
-                      },
                     ),
                   ),
                 ],

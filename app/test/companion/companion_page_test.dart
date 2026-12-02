@@ -668,8 +668,8 @@ void main() {
       addTearDown(focus.dispose);
       var sent = 0;
       var stopped = 0;
-      var voiced = 0;
-      Widget composer({bool running = false, bool voice = true}) => _app(
+      // 瘦身包不带声音：朗读/语音通话/本机语音模型已删除，输入条只剩发送与停止。
+      Widget composer({bool running = false}) => _app(
         Scaffold(
           body: StatefulBuilder(
             builder: (context, setState) {
@@ -679,11 +679,8 @@ void main() {
                 hint: '和她说点什么',
                 running: running,
                 busy: false,
-                listening: false,
-                voiceAvailable: voice,
                 onSend: () => sent++,
                 onStop: () => stopped++,
-                onVoice: () => voiced++,
               );
             },
           ),
@@ -691,9 +688,7 @@ void main() {
       );
 
       await tester.pumpWidget(composer());
-      await tester.tap(find.bySemanticsLabel('语音'));
       await tester.pumpAndSettle();
-      expect(voiced, 1);
 
       await tester.pumpWidget(composer(running: true));
       await tester.pumpAndSettle();

@@ -29,7 +29,6 @@ import '../forum/forum_link_host.dart';
 import '../notify/background_net_host.dart';
 import '../notify/background_pause_host.dart';
 import '../notify/chat_alert_host.dart';
-import '../notify/voice_model_host.dart';
 import '../plugins/plugins_screen.dart';
 import '../pets/pet_settings_page.dart';
 import '../remote/host_switcher.dart' show showHostSheet;
@@ -357,8 +356,7 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
                     ],
                     // Daily update check + install resume (draws nothing).
                     const UpdateLaunchCheck(),
-                    // The voice model chosen during setup: download, resume, ready / failed notices (draws nothing).
-                    const VoiceModelHost(),
+                    // 瘦身包不带声音：朗读/语音通话/本机语音模型已删除，语音模型下载宿主不再挂载。
                     // 公测版: once in a while, an invitation to star the project (draws nothing).
                     StarPromptHost(drawer: _drawer, quickPanel: _quickPanel),
                     // App links / shared files: routes them to their feature (draws nothing).

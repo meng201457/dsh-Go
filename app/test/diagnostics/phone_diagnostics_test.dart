@@ -7,7 +7,6 @@ import 'package:dsh_app/diagnostics/diagnostics_markdown.dart';
 import 'package:dsh_app/runtime/runtime_bridge.dart';
 import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
-import 'package:dsh_app/state/voice_settings.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -39,13 +38,6 @@ class _Diagnostics extends DiagnosticsChannel {
   Future<List<String>> engineLog({int maxBytes = 512 * 1024}) async => const [];
 }
 
-class _Voice extends VoiceSettingsController {
-  @override
-  VoiceMode build() => VoiceMode.auto;
-  @override
-  Future<VoiceMode> ready() async => VoiceMode.auto;
-}
-
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const channel = MethodChannel('dsh/phone');
@@ -62,7 +54,6 @@ void main() {
         settingsProvider.overrideWith(_Settings.new),
         runtimeBridgeProvider.overrideWithValue(_Bridge()),
         diagnosticsChannelProvider.overrideWithValue(_Diagnostics()),
-        voiceSettingsProvider.overrideWith(_Voice.new),
       ],
     );
   });

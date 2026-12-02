@@ -66,7 +66,8 @@ sealed class LauncherEntry {
       };
 }
 
-/// A new conversation; [voice] starts dictation in its composer.
+/// A new conversation. [voice] comes from the 「语音输入」 shortcut; 瘦身包不带
+/// 声音：朗读/语音通话/本机语音模型已删除，它现在只是一次普通的新对话。
 class NewChatEntry extends LauncherEntry {
   const NewChatEntry({this.voice = false, this.text = ''});
 

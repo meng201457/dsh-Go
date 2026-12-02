@@ -1,10 +1,8 @@
 import 'dart:async';
 
-import 'package:dsh_app/speech/call/voice_call.dart';
 import 'package:dsh_app/speech/deepseek_speech.dart';
 import 'package:dsh_app/speech/speech_audio.dart';
 import 'package:dsh_app/speech/speech_out.dart';
-import 'package:dsh_app/speech/voice_cloud.dart';
 import 'package:flutter/services.dart';
 
 /// The native side, played by the test: records what was asked, plays back
@@ -163,50 +161,3 @@ class FakeOut implements SpeechOut {
   bool get ended => stopped;
 }
 
-class FakeConversation implements CallConversation {
-  final sent = <String>[];
-  int interrupts = 0;
-  bool accept = true;
-  final _replies = StreamController<CallReply>.broadcast(sync: true);
-
-  void reply(String text, {bool done = false}) => _replies.add(CallReply(text, done: done));
-
-  @override
-  Future<bool> send(String text) async {
-    sent.add(text);
-    return accept;
-  }
-
-  @override
-  Stream<CallReply> get replies => _replies.stream;
-
-  @override
-  Future<void> interrupt() async => interrupts++;
-
-  @override
-  bool get waiting => false;
-
-  @override
-  void dispose() {}
-}
-
-class FakeCloud implements VoiceCloud {
-  FakeCloud([this.text = '今天天气怎么样']);
-  String text;
-  Object? fail;
-  final heard = <Uint8List>[];
-
-  /// Answers once this completes, when set.
-  Future<void>? wait;
-
-  @override
-  int get maxSeconds => 118;
-
-  @override
-  Future<String> transcribe(Uint8List wav) async {
-    heard.add(wav);
-    if (wait case final gate?) await gate;
-    if (fail case final error?) throw error;
-    return text;
-  }
-}

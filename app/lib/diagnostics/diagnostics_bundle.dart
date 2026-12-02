@@ -26,7 +26,6 @@ import '../runtime/runtime_state.dart';
 import '../state/app_info.dart';
 import '../state/connection_state.dart';
 import '../state/settings_state.dart';
-import '../state/voice_settings.dart';
 import 'diagnostics_channel.dart';
 import 'app_error_log.dart';
 import 'redact.dart';
@@ -46,7 +45,6 @@ class DiagnosticsSnapshot {
     this.native = const NativeDiagnostics(),
     this.connection = const {},
     this.performance = const {},
-    this.voiceMode = VoiceMode.auto,
     this.engineLog = const [],
     this.failureLog = const [],
     this.appErrors = const [],
@@ -62,7 +60,6 @@ class DiagnosticsSnapshot {
   /// `not_observed` means no active observation is currently retained.
   final Map<String, Object?> connection;
   final Map<String, Object?> performance;
-  final VoiceMode voiceMode;
   final List<String> engineLog;
   final List<String> failureLog;
   final List<AppErrorRecord> appErrors;
@@ -108,7 +105,8 @@ abstract final class DiagnosticsBundle {
       'manifest': s.native.manifest,
       'connection': s.connection,
       'performance': s.performance,
-      'voice': {...voiceDiagnosticsFacts(s.native.voice), 'mode': s.voiceMode.name},
+      // 瘦身包不带声音：朗读/语音通话/本机语音模型已删除，只留原生侧的识别器事实。
+      'voice': voiceDiagnosticsFacts(s.native.voice),
       'evidence': diagnosticEvidenceFacts(s.native.evidence),
     };
   }
@@ -221,7 +219,6 @@ Future<DiagnosticsSnapshot> collectDiagnostics(Ref ref, DateTime at, {bool inclu
     native: native,
     connection: ref.read(connectionDiagnosticsProvider).snapshot,
     performance: performanceDiagnostics(ref),
-    voiceMode: await attempt(() => ref.read(voiceSettingsProvider.notifier).ready(), VoiceMode.auto),
     engineLog: engineLog,
     failureLog: failureLog,
     appErrors: appErrorLog.snapshot(),

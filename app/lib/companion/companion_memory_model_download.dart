@@ -6,7 +6,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 
-import '../voice/voice_model_download.dart';
+import '../net/model_download.dart';
 
 /// The user's explicit local-model download. Only these fixed public asset
 /// URLs are requested; memory text and queries are never inputs to this class.
@@ -16,7 +16,7 @@ class CompanionMemoryModelDownload {
   final Directory directory;
   final MethodChannel channel;
   final void Function(double progress) onProgress;
-  VoiceDownloadTask? _weights;
+  ModelDownloadTask? _weights;
   HttpClient? _metadataClient;
   bool _cancelled = false;
   bool _committing = false;
@@ -49,7 +49,7 @@ class CompanionMemoryModelDownload {
   }
 
   void _current() {
-    if (_cancelled) throw const VoiceDownloadException(VoiceDownloadError.cancelled);
+    if (_cancelled) throw const ModelDownloadException(ModelDownloadError.cancelled);
   }
 
   Future<void> run() async {
@@ -57,9 +57,9 @@ class CompanionMemoryModelDownload {
     final staging = Directory('${directory.path}.download');
     await staging.create(recursive: true);
     _current();
-    final task = await VoiceDownloadTask.start([
+    final task = await ModelDownloadTask.start([
       for (final asset in _assets)
-        VoiceDownloadJob(
+        ModelDownloadJob(
           urls: [Uri.parse('$_base/onnx/${asset.name}')],
           path: '${staging.path}/${asset.name}',
           bytes: asset.bytes,

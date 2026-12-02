@@ -23,7 +23,8 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
-    <!-- Composer voice input (voice/VoicePlugin.kt), asked for on the first tap of the mic. -->
+    <!-- 瘦身包已删除语音输入（voice/VoicePlugin.kt）；这个权限只剩伙伴悬浮麦克风与
+         系统的识别服务在用。 -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <!-- Remote 扫码配对电脑 (ui/remote/pairing_page.dart, mobile_scanner), asked for when the

@@ -24,12 +24,9 @@ import '../state/connection_state.dart';
 import '../state/hosts_state.dart';
 import '../state/notify_state.dart';
 import '../state/sessions_state.dart';
-import '../state/voice_state.dart';
-import '../ui/chat/voice/voice_bridge.dart';
 
 const probeHost = HostRef.ssh('pet-probe');
 const probeSession = 'probe-existing';
-const probeTranscript = 'probe voice words';
 final probePetProvider = NotifierProvider<ProbePetController, PetState>(ProbePetController.new);
 
 class ProbePetController extends Notifier<PetState> {
@@ -98,51 +95,13 @@ class _ObservedOverlay extends PetOverlayChannel {
   }
 }
 
-/// Only the foreground fallback recorder is scripted. Native overlay recording
-/// remains native. The fallback still uses PetVoiceDialog/VoiceInputController
-/// and speech/transcribe over HTTP, with a canonical one-second PCM WAV.
-class _FallbackRecorder implements VoiceBridge {
-  _FallbackRecorder(this.log);
-  final void Function(String, Map<String, Object?>) log;
-  final _events = StreamController<VoiceEvent>.broadcast();
-  Timer? _limit;
-  @override
-  Stream<VoiceEvent> get events => _events.stream;
-  @override
-  Future<VoiceCapabilities> capabilities() async => const VoiceCapabilities(recognizer: false, recorder: true);
-  @override
-  Future<VoicePermission> requestPermission() async => VoicePermission.granted;
-  @override
-  Future<void> openSettings() async {}
-  @override
-  Future<void> startRecognizer({String? language}) async => throw UnsupportedError('No system recognizer fixture');
-  @override
-  Future<void> startRecorder({required int maxSeconds}) async {
-    log('fallback-recorder', {'fixture': 'one-second PCM16 WAV'});
-    _limit?.cancel();
-    _limit = Timer(const Duration(milliseconds: 500), () => _events.add(const VoiceLimit()));
-  }
-
-  @override
-  Future<Uint8List?> stop() async {
-    _limit?.cancel();
-    return silentWav(1);
-  }
-
-  @override
-  Future<void> cancel() async => _limit?.cancel();
-  Future<void> close() async {
-    _limit?.cancel();
-    await _events.close();
-  }
-}
+// 瘦身包不带声音：朗读/语音通话/本机语音模型已删除，探针里也没有录音/识别夹具。
 
 class PetActionsProbe {
   PetActionsProbe._(this.server);
   final FakeDsh server;
   late final DshClient client;
   late final ProviderContainer container;
-  late final _FallbackRecorder _recorder;
   final lines = ValueNotifier<List<Map<String, Object?>>>([]);
   final source = FakeAlertSource()..sessions = [session(probeSession, title: 'Pet probe')];
   final silentLocalSource = FakeAlertSource();
@@ -170,7 +129,6 @@ class PetActionsProbe {
     final connection = DshConnection(p.server.baseUri);
     await connection.login(FakeDsh.token);
     p.client = await DshClient.connectCarrier(DshHttpCarrier(connection));
-    p._recorder = _FallbackRecorder(p.log);
     final remote = HostConnection(
       client: p.client,
       label: 'Pet probe',
@@ -191,7 +149,6 @@ class PetActionsProbe {
         alertSourceFactoryProvider.overrideWithValue((c) => c.isLocal ? p.silentLocalSource : p.source),
         alertTimingProvider.overrideWithValue((announce: Duration.zero, reconcile: const Duration(milliseconds: 30))),
         petOverlayChannelProvider.overrideWithValue(_ObservedOverlay(p.log)),
-        voiceBridgeProvider.overrideWithValue(p._recorder),
       ],
     );
     p._hostEvents = p.client.hostEvents.listen(p.source.emit);
@@ -220,9 +177,7 @@ class PetActionsProbe {
   void _configureServer() {
     void handle(String endpoint, Map<String, Object?> Function(Map<String, Object?>) body) {
       server.handlers[endpoint] = (args) {
-        if (endpoint != 'speech/catalog') {
-          log('rpc', {'endpoint': endpoint, if (endpoint != 'speech/transcribe') 'args': args});
-        }
+        log('rpc', {'endpoint': endpoint, 'args': args});
         return body(args);
       };
     }
@@ -257,30 +212,6 @@ class PetActionsProbe {
         container.read(probePetProvider.notifier).idle();
       });
       return {'ok': true};
-    });
-    handle('speech/catalog', (_) => {'ok': true, 'value': readySpeechCatalog()});
-    handle('speech/transcribe', (args) {
-      final request = (args['request']! as Map);
-      final bytes = base64Decode(request['audioBase64']! as String);
-      final valid =
-          bytes.length >= 9644 &&
-          ascii.decode(bytes.take(4).toList()) == 'RIFF' &&
-          request['providerId'] == 'sensevoice-local';
-      log('speech', {
-        'bytes': bytes.length,
-        'providerId': request['providerId'],
-        'valid': valid,
-        'text': probeTranscript,
-      });
-      return valid
-          ? {
-              'ok': true,
-              'value': {'text': probeTranscript, 'audioSeconds': 1},
-            }
-          : {
-              'ok': false,
-              'error': {'code': 'probe/invalid-audio', 'message': 'Expected PCM WAV and local provider'},
-            };
     });
     server.onOpen = (socket, id, endpoint, payload) {
       log('stream', {'endpoint': endpoint});
@@ -337,7 +268,6 @@ class PetActionsProbe {
     'events': lines.value,
     'promptCount': server.rpcCalls.where((c) => c['method'] == 'session/prompt').length,
     'answerCount': server.rpcCalls.where((c) => c['method'] == r'$events/result').length,
-    'speechCount': server.rpcCalls.where((c) => c['method'] == 'speech/transcribe').length,
   };
 
   Future<void> _controlRequest(HttpRequest request) async {
@@ -363,7 +293,6 @@ class PetActionsProbe {
     container.dispose();
     await _hostEvents?.cancel();
     await _petEvents?.cancel();
-    await _recorder.close();
     await notifications.actionController.close();
     await notifications.tapController.close();
     await client.close();

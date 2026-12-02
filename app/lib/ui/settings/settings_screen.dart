@@ -60,7 +60,6 @@ import 'personalization_page.dart';
 import 'privacy_page.dart';
 import 'search/settings_search_page.dart';
 import 'settings_widgets.dart';
-import 'voice_settings_page.dart';
 
 /// One hue per group on the hub: rows of a group share it.
 abstract final class SettingsHues {
@@ -222,7 +221,7 @@ class SettingsScreen extends ConsumerWidget {
             ),
             const LanguageSettingsTile(tint: SettingsHues.general),
             const NotificationSettingsTile(tint: SettingsHues.general),
-            const VoiceSettingsTile(tint: SettingsHues.general),
+            // 瘦身包不带声音：朗读/语音通话/本机语音模型已删除，「语音」行随之移除。
             const PerformanceSettingsTile(tint: SettingsHues.general),
             SettingsTile(
               icon: AppIcons.keepAlive,

@@ -37,8 +37,9 @@ class ComposeRequest {
     this.note,
   });
 
-  /// 新对话 from the launcher or the tile: an empty composer, focused — or
-  /// listening, with [voice].
+  /// 新对话 from the launcher or the tile: an empty composer, focused.
+  /// [voice] still arrives from the native shortcuts; 瘦身包不带声音，朗读/
+  /// 语音通话/本机语音模型已删除，所以它只当普通的新对话。
   const ComposeRequest.newChat({this.voice = false})
     : text = '',
       attachments = const [],
@@ -55,7 +56,8 @@ class ComposeRequest {
   /// wrong (「问 AI」 on a host without the guide).
   final String? note;
 
-  /// Start dictation instead of showing the keyboard.
+  /// 原生快捷方式仍会带这个标记（「语音输入」）；瘦身包不带声音：
+  /// 朗读/语音通话/本机语音模型已删除，它不再开始听写，只是普通的新对话。
   final bool voice;
 
   /// Reads a share's files (copied into the app cache by the native side)
