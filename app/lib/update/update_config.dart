@@ -17,7 +17,11 @@
 library;
 
 /// GitHub repository the releases live in.
-const updateRepo = 'ccch1mneyyy/dsh-go';
+///
+/// 瘦身包：更新源改成本仓库的 fork（meng201457/dsh-Go）。上游的 R2 副本
+/// （dl.dshtui.com）与 beta 通道（go.dshtui.com）在这个 fork 上不存在，
+/// 所以默认只问 GitHub 的 releases，不再先问自建镜像。
+const updateRepo = 'meng201457/dsh-Go';
 
 /// `releases/latest` of the REST API: tag, notes, assets with sizes and
 /// SHA-256 digests. Unauthenticated: 60 requests per hour per IP.
@@ -141,7 +145,8 @@ const publicMirrors = [
 ];
 
 const _unset = '\u0000';
-const _mirrorDefine = String.fromEnvironment('DSH_UPDATE_MIRROR', defaultValue: updateDownloadOrigin);
+// 默认不再指向上游的 R2 副本；需要自建 CDN 时用 --dart-define=DSH_UPDATE_MIRROR 指定。
+const _mirrorDefine = String.fromEnvironment('DSH_UPDATE_MIRROR');
 const _feedDefine = String.fromEnvironment('DSH_UPDATE_FEED', defaultValue: _unset);
 const _mirrorsDefine = String.fromEnvironment('DSH_UPDATE_MIRRORS', defaultValue: _unset);
 const _betaTokenDefine = String.fromEnvironment('DSH_BETA_CHANNEL_TOKEN');
@@ -162,7 +167,7 @@ UpdateSources defaultUpdateSources() => buildUpdateSources(
 /// [publicMirrors] (null = keep them); [channelToken] turns on the beta
 /// channel at [channelOrigin] ('' = off).
 UpdateSources buildUpdateSources({
-  String mirror = updateDownloadOrigin,
+  String mirror = '',
   String? feed,
   String? accelerators,
   String channelToken = '',

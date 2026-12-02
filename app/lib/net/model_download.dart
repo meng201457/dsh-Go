@@ -1,8 +1,11 @@
-// Downloads the voice model's files into the engine's model cache: resumable
+// Downloads a model's files into the app's cache: resumable
 // (`<file>.dsh-go.part` + an HTTP range), checked against the pinned size and
 // SHA-256 before the file takes its final name, and stopped by a stall rather
 // than by a total deadline (a 240 MB file on a slow line is fine; a dead one
 // is not). Runs in its own isolate: hashing 240 MB must not touch the UI.
+//
+// 瘦身包不带声音：朗读/语音通话/本机语音模型已删除；伙伴的本地记忆模型仍要下载
+// 权重，所以这个通用下载器留在这里（不再是语音模型专用）。
 
 import 'dart:async';
 import 'dart:io';
@@ -11,14 +14,14 @@ import 'dart:isolate';
 import 'package:crypto/crypto.dart';
 
 /// Why a download stopped.
-enum VoiceDownloadError { network, timeout, certificate, http, integrity, storage, cancelled, unknown }
+enum ModelDownloadError { network, timeout, certificate, http, integrity, storage, cancelled, unknown }
 
-class VoiceDownloadException implements Exception {
-  const VoiceDownloadException(this.kind, {this.status, this.file});
+class ModelDownloadException implements Exception {
+  const ModelDownloadException(this.kind, {this.status, this.file});
 
-  final VoiceDownloadError kind;
+  final ModelDownloadError kind;
 
-  /// HTTP status, for [VoiceDownloadError.http].
+  /// HTTP status, for [ModelDownloadError.http].
   final int? status;
 
   /// The file it stopped at.
@@ -26,12 +29,12 @@ class VoiceDownloadException implements Exception {
 
   @override
   String toString() =>
-      'VoiceDownloadException(${kind.name}${status == null ? '' : ' $status'}${file == null ? '' : ' $file'})';
+      'ModelDownloadException(${kind.name}${status == null ? '' : ' $status'}${file == null ? '' : ' $file'})';
 }
 
 /// One file: where it goes, what it must be, where to get it (tried in order).
-class VoiceDownloadJob {
-  const VoiceDownloadJob({required this.urls, required this.path, required this.bytes, required this.sha256});
+class ModelDownloadJob {
+  const ModelDownloadJob({required this.urls, required this.path, required this.bytes, required this.sha256});
 
   final List<Uri> urls;
   final String path;
@@ -42,7 +45,7 @@ class VoiceDownloadJob {
 
   List<Object> toWire() => [path, bytes, sha256, ...urls.map((u) => u.toString())];
 
-  static VoiceDownloadJob fromWire(List<Object?> w) => VoiceDownloadJob(
+  static ModelDownloadJob fromWire(List<Object?> w) => ModelDownloadJob(
     path: w[0]! as String,
     bytes: w[1]! as int,
     sha256: w[2]! as String,
@@ -60,10 +63,10 @@ class _DigestSink implements Sink<Digest> {
 
 /// Downloads [jobs] in order. [onProgress] gets the bytes in place across all
 /// jobs (complete files plus partial ones), at most every [progressEvery].
-/// Throws [VoiceDownloadException]; partial files stay for the next run
+/// Throws [ModelDownloadException]; partial files stay for the next run
 /// unless their content proved wrong.
-Future<void> downloadVoiceFiles(
-  List<VoiceDownloadJob> jobs, {
+Future<void> downloadModelFiles(
+  List<ModelDownloadJob> jobs, {
   required void Function(int done) onProgress,
   bool Function()? cancelled,
   HttpClient Function()? clientFactory,
@@ -86,27 +89,27 @@ Future<void> downloadVoiceFiles(
 
   try {
     for (final job in jobs) {
-      if (stop()) throw const VoiceDownloadException(VoiceDownloadError.cancelled);
+      if (stop()) throw const ModelDownloadException(ModelDownloadError.cancelled);
       final target = File(job.path);
       if (target.existsSync() && target.lengthSync() == job.bytes) {
         finished += job.bytes;
         report(0, force: true);
         continue;
       }
-      VoiceDownloadException? failure;
+      ModelDownloadException? failure;
       for (final url in job.urls) {
         try {
           await _fetch(client, job, url, stall: stall, stop: stop, report: report);
           failure = null;
           break;
-        } on VoiceDownloadException catch (e) {
+        } on ModelDownloadException catch (e) {
           // A cancel can surface as a broken connection (the client is closed under it).
-          if (stop()) throw VoiceDownloadException(VoiceDownloadError.cancelled, file: e.file);
-          if (e.kind == VoiceDownloadError.cancelled || e.kind == VoiceDownloadError.storage) rethrow;
+          if (stop()) throw ModelDownloadException(ModelDownloadError.cancelled, file: e.file);
+          if (e.kind == ModelDownloadError.cancelled || e.kind == ModelDownloadError.storage) rethrow;
           failure = e;
         }
       }
-      if (job.urls.isEmpty) failure = VoiceDownloadException(VoiceDownloadError.unknown, file: _name(job.path));
+      if (job.urls.isEmpty) failure = ModelDownloadException(ModelDownloadError.unknown, file: _name(job.path));
       if (failure != null) throw failure;
       finished += job.bytes;
       report(0, force: true);
@@ -120,7 +123,7 @@ String _name(String path) => path.substring(path.lastIndexOf('/') + 1);
 
 Future<void> _fetch(
   HttpClient client,
-  VoiceDownloadJob job,
+  ModelDownloadJob job,
   Uri url, {
   required Duration stall,
   required bool Function() stop,
@@ -159,16 +162,16 @@ Future<void> _fetch(
         // Not read: an error body can be held open without a byte forever
         // (no stall applies to it). Cancelling closes the connection.
         await response.listen(null).cancel().catchError((_) {});
-        throw VoiceDownloadException(VoiceDownloadError.http, status: response.statusCode, file: name);
+        throw ModelDownloadException(ModelDownloadError.http, status: response.statusCode, file: name);
       }
       var received = offset;
       report(received, force: true);
       // Await the file consumer so an asynchronous write failure reaches this catch.
       await sink.addStream(
         response.timeout(stall).map((chunk) {
-          if (stop()) throw VoiceDownloadException(VoiceDownloadError.cancelled, file: name);
+          if (stop()) throw ModelDownloadException(ModelDownloadError.cancelled, file: name);
           received += chunk.length;
-          if (received > job.bytes) throw VoiceDownloadException(VoiceDownloadError.integrity, file: name);
+          if (received > job.bytes) throw ModelDownloadException(ModelDownloadError.integrity, file: name);
           hasher.add(chunk);
           report(received);
           return chunk;
@@ -178,34 +181,34 @@ Future<void> _fetch(
       sink = null;
     }
     // A cancel that came with the last chunk still wins; the whole .part is reused next time.
-    if (stop()) throw VoiceDownloadException(VoiceDownloadError.cancelled, file: name);
+    if (stop()) throw ModelDownloadException(ModelDownloadError.cancelled, file: name);
     hasher.close();
     if (part.lengthSync() != job.bytes || digestOut.value.toString() != job.sha256) {
       await part.delete().catchError((_) => part);
-      throw VoiceDownloadException(VoiceDownloadError.integrity, file: name);
+      throw ModelDownloadException(ModelDownloadError.integrity, file: name);
     }
     await part.rename(job.path);
-  } on VoiceDownloadException {
+  } on ModelDownloadException {
     rethrow;
   } on TimeoutException {
-    throw VoiceDownloadException(VoiceDownloadError.timeout, file: name);
+    throw ModelDownloadException(ModelDownloadError.timeout, file: name);
   } on HandshakeException {
-    throw VoiceDownloadException(VoiceDownloadError.certificate, file: name);
+    throw ModelDownloadException(ModelDownloadError.certificate, file: name);
   } on TlsException {
-    throw VoiceDownloadException(VoiceDownloadError.certificate, file: name);
+    throw ModelDownloadException(ModelDownloadError.certificate, file: name);
   } on FileSystemException catch (e) {
     // ENOSPC (28) and EDQUOT (122): out of room.
     final code = e.osError?.errorCode;
-    throw VoiceDownloadException(
-      code == 28 || code == 122 ? VoiceDownloadError.storage : VoiceDownloadError.unknown,
+    throw ModelDownloadException(
+      code == 28 || code == 122 ? ModelDownloadError.storage : ModelDownloadError.unknown,
       file: name,
     );
   } on SocketException {
-    throw VoiceDownloadException(VoiceDownloadError.network, file: name);
+    throw ModelDownloadException(ModelDownloadError.network, file: name);
   } on HttpException {
-    throw VoiceDownloadException(VoiceDownloadError.network, file: name);
+    throw ModelDownloadException(ModelDownloadError.network, file: name);
   } catch (_) {
-    throw VoiceDownloadException(VoiceDownloadError.unknown, file: name);
+    throw ModelDownloadException(ModelDownloadError.unknown, file: name);
   } finally {
     await sink?.close().catchError((_) {});
   }
@@ -217,22 +220,22 @@ int? _rangeStart(HttpClientResponse response) {
   return match == null ? null : int.tryParse(match.group(1)!);
 }
 
-/// [downloadVoiceFiles] in a background isolate.
-class VoiceDownloadTask {
-  VoiceDownloadTask._(this._control, this.progress, this.done);
+/// [downloadModelFiles] in a background isolate.
+class ModelDownloadTask {
+  ModelDownloadTask._(this._control, this.progress, this.done);
 
   SendPort? _control;
 
-  /// Bytes in place so far (same as [downloadVoiceFiles]'s `onProgress`).
+  /// Bytes in place so far (same as [downloadModelFiles]'s `onProgress`).
   final Stream<int> progress;
 
-  /// Completes when every file is in place; errors with [VoiceDownloadException].
+  /// Completes when every file is in place; errors with [ModelDownloadException].
   final Future<void> done;
 
   /// Stops at the next chunk; [done] then errors with `cancelled`.
   void cancel() => _control?.send('cancel');
 
-  static Future<VoiceDownloadTask> start(List<VoiceDownloadJob> jobs) async {
+  static Future<ModelDownloadTask> start(List<ModelDownloadJob> jobs) async {
     final port = ReceivePort();
     final progress = StreamController<int>.broadcast();
     final done = Completer<void>();
@@ -246,31 +249,31 @@ class VoiceDownloadTask {
         if (message[0] == 'ok') {
           if (!done.isCompleted) done.complete();
         } else if (!done.isCompleted) {
-          final kind = VoiceDownloadError.values.firstWhere(
+          final kind = ModelDownloadError.values.firstWhere(
             (k) => k.name == message[1],
-            orElse: () => VoiceDownloadError.unknown,
+            orElse: () => ModelDownloadError.unknown,
           );
-          done.completeError(VoiceDownloadException(kind, status: message[2] as int?, file: message[3] as String?));
+          done.completeError(ModelDownloadException(kind, status: message[2] as int?, file: message[3] as String?));
         }
         port.close();
         unawaited(progress.close());
       }
     });
     try {
-      await Isolate.spawn(_main, [port.sendPort, for (final j in jobs) j.toWire()], debugName: 'voice-model-download');
+      await Isolate.spawn(_main, [port.sendPort, for (final j in jobs) j.toWire()], debugName: 'model-download');
     } catch (_) {
       port.close();
       unawaited(progress.close());
       rethrow;
     }
-    final task = VoiceDownloadTask._(null, progress.stream, done.future);
+    final task = ModelDownloadTask._(null, progress.stream, done.future);
     task._control = await control.future;
     return task;
   }
 
   static Future<void> _main(List<Object?> args) async {
     final out = args[0]! as SendPort;
-    final jobs = [for (final w in args.skip(1)) VoiceDownloadJob.fromWire(w! as List<Object?>)];
+    final jobs = [for (final w in args.skip(1)) ModelDownloadJob.fromWire(w! as List<Object?>)];
     final control = ReceivePort();
     var cancelled = false;
     HttpClient? client;
@@ -282,17 +285,17 @@ class VoiceDownloadTask {
     });
     out.send(control.sendPort);
     try {
-      await downloadVoiceFiles(
+      await downloadModelFiles(
         jobs,
         onProgress: out.send,
         cancelled: () => cancelled,
         clientFactory: () => client = HttpClient(),
       );
       out.send(const ['ok']);
-    } on VoiceDownloadException catch (e) {
+    } on ModelDownloadException catch (e) {
       out.send(['error', e.kind.name, e.status, e.file]);
     } catch (_) {
-      out.send(['error', VoiceDownloadError.unknown.name, null, null]);
+      out.send(['error', ModelDownloadError.unknown.name, null, null]);
     } finally {
       control.close();
     }
