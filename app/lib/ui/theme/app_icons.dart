@@ -377,12 +377,7 @@ abstract final class AppIcons {
   static const tool = DshGlyphs.wrench;
   static const tip = DshGlyphs.lightbulb;
 
-  /// 伙伴小屋: she now and then asks you to rest with her (companion_page.dart).
-  static const companionInvite = DshGlyphs.chatTeardropText;
-
-  /// 伙伴小屋: her words read aloud (companion_voice.dart). Not the microphone: that is the person's voice.
-  static const companionVoice = DshGlyphs.musicNote;
-
+  // 瘦身包不带伙伴/桌宠：伙伴小屋用的两个图标别名（邀你休息、她的声音）一并去掉。
   // 瘦身包不带声音：朗读/语音通话/本机语音模型已删除，朗读与通话用的图标别名一并去掉。
 
   /// 「问 AI」: a question about the app for the agent (ui/common/ask_ai.dart).
@@ -401,7 +396,7 @@ abstract final class AppIcons {
   static const shareConfig = DshGlyphs.export;
   static const chart = DshGlyphs.chartBar;
 
-  /// 设置 › 宠物.
+  /// 插件的 `pet` 槽位.
   static const pet = DshGlyphs.smiley;
 
   // 瘦身包不带酒馆: the 酒馆 mode's glyphs (卡片、世界书、上下文、回复长度、温度) are gone.

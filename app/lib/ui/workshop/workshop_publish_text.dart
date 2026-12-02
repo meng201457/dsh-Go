@@ -59,8 +59,7 @@ String workshopPublishErrorText(L10n l10n, WorkshopException error) {
     'workshop_source_required' => l10n.workshopPublishErrorNotReady,
     'workshop_new_submission_unavailable' => l10n.workshopPublishErrorAgain,
     'workshop_draft_cleanup' => l10n.workshopPublishLeftovers,
-    'workshop_companion_unavailable' => l10n.workshopPublishNoCompanion,
-    // Found while packing, so only a pet's idle frame: a companion's cover
+    // Found while packing: the cover
     // is measured when it is picked ([workshopCoverProblemText]).
     'workshop_preview_dimensions' => l10n.workshopPublishErrorPreviewPet,
     'workshop_preview_conflict' => l10n.workshopPublishErrorPreviewConflict,

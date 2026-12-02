@@ -7,7 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 final operatingSystemProvider = Provider<String>((ref) => Platform.operatingSystem);
 
 /// Whether this OS has what only Android has today: 手机操控 (an accessibility
-/// service to drive the phone; HarmonyOS has 系统操作 instead), the pet's windows
+/// service to drive the phone; HarmonyOS has 系统操作 instead), the overlay windows
 /// over other apps, refresh-rate caps, the rescue tools that work on its Linux
 /// guest (自动安全模式, Direct 引擎), the relay's direct link and the line about a
 /// maker cutting the network. iOS has some of them ([SettingSpot.iosToo]).

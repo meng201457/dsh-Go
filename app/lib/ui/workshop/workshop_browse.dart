@@ -112,8 +112,6 @@ class _WorkshopBrowseSliverState extends ConsumerState<WorkshopBrowseSliver> {
               children: [
                 for (final (kind, label) in [
                   (WorkshopKindFilter.all, l10n.workshopKindAll),
-                  (WorkshopKindFilter.pet, l10n.workshopKindPet),
-                  (WorkshopKindFilter.companion, l10n.workshopKindCompanion),
                   (WorkshopKindFilter.theme, AppLocale.isEnglish ? 'Themes' : '主题包'),
                 ])
                   Padding(
@@ -142,7 +140,11 @@ class _WorkshopBrowseSliverState extends ConsumerState<WorkshopBrowseSliver> {
             child: Padding(
               padding: const EdgeInsets.only(top: 24),
               child: filtering
-                  ? EmptyView(icon: AppIcons.search, title: l10n.workshopNoMatchTitle, message: l10n.workshopNoMatchMessage)
+                  ? EmptyView(
+                      icon: AppIcons.search,
+                      title: l10n.workshopNoMatchTitle,
+                      message: l10n.workshopNoMatchMessage,
+                    )
                   : EmptyView(
                       icon: AppIcons.workshop,
                       title: l10n.workshopEmptyTitle,

@@ -1,9 +1,7 @@
 // The picture a submission shows in the workshop, on the 投稿 form.
 //
-// A pixel pet's is cut by the workshop from the first frame of its idle
-// animation; the form can show the matching local thumbnail. Companion and
-// theme covers are generated locally or picked by the person. setPreview drops
-// the packed result and takes back the rights tick, but leaves form text alone.
+// 瘦身包不带伙伴/桌宠: 只剩主题包，封面在本地生成或由人挑。setPreview 丢掉
+// 打包结果并撤回版权勾选，表单文字不动。
 //
 // The state layer keeps a cover's bytes to itself, so the page holds its own
 // copy just to draw the thumbnail ([WorkshopCover]); that copy is only shown
@@ -16,7 +14,6 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../feel/feel.dart';
 import '../../l10n/l10n.dart';
 import '../../state/attachments.dart' show formatBytes;
 import '../../state/workshop_auth_state.dart';
@@ -103,9 +100,8 @@ class WorkshopCoverThumb extends StatelessWidget {
   }
 }
 
-/// The form's 「预览图」 (a pet) or 「封面」 (a companion) group. Absent when
-/// the workshop takes no picture for this kind — unless one is already set,
-/// which must stay removable.
+/// The form's 「封面」 group. Absent when the workshop takes no picture for
+/// this kind — unless one is already set, which must stay removable.
 class WorkshopPublishPreviewGroup extends ConsumerStatefulWidget {
   const WorkshopPublishPreviewGroup({
     super.key,
@@ -144,9 +140,7 @@ class _WorkshopPublishPreviewGroupState extends ConsumerState<WorkshopPublishPre
     try {
       final bytes = await ref.read(workshopCoverPickerProvider)();
       if (bytes != null) {
-        final input = widget.source.kind == 'theme'
-            ? WorkshopPreviewInput.themePng(bytes)
-            : WorkshopPreviewInput.companionPng(bytes);
+        final input = WorkshopPreviewInput.themePng(bytes);
         cover = (input: input, bytes: bytes);
       }
     } on WorkshopException catch (error) {
@@ -180,41 +174,10 @@ class _WorkshopPublishPreviewGroupState extends ConsumerState<WorkshopPublishPre
     if (preview == null && !workshopTakesPreview(ref.watch(workshopAccessProvider), source.kind)) {
       return const SizedBox.shrink();
     }
-    return switch (source.kind) {
-      'pet' => _pet(l10n, preview != null),
-      'companion' || 'theme' => _companion(l10n, preview),
-      _ => const SizedBox.shrink(),
-    };
+    return source.kind == 'theme' ? _cover(l10n, preview) : const SizedBox.shrink();
   }
 
-  Widget _pet(L10n l10n, bool on) {
-    void set(bool next) => workshopPublishSetPreview(context, ref, next ? const WorkshopPreviewInput.petIdle() : null);
-    return SettingsSection(
-      title: l10n.workshopPublishSectionPreview,
-      children: [
-        MergeSemantics(
-          child: ListPageRow(
-            title: l10n.workshopPublishPreviewSwitch,
-            leading: on && widget.cover != null
-                ? WorkshopCoverThumb(bytes: widget.cover!.bytes, size: 40, pixelArt: true)
-                : null,
-            leadingWidth: 40,
-            titleMaxLines: 2,
-            subtitle: l10n.workshopPublishPreviewIdle,
-            subtitleMaxLines: 2,
-            onTap: widget.enabled ? () => set(!on) : null,
-            trailing: Switch(
-              key: const ValueKey('workshop-publish-preview-switch'),
-              value: on,
-              onChanged: feelToggle(widget.enabled ? set : null),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _companion(L10n l10n, WorkshopPreviewInput? preview) {
+  Widget _cover(L10n l10n, WorkshopPreviewInput? preview) {
     final theme = Theme.of(context);
     final colors = DshColors.of(context);
     final problem = _problem == null ? null : workshopCoverProblemText(l10n, _problem!);
@@ -305,15 +268,10 @@ class WorkshopPublishPreviewRow extends StatelessWidget {
     final l10n = context.l10n;
     final title = l10n.workshopPublishSectionPreview;
     if (source == null) return ListPageRow(title: title, value: l10n.workshopPublishReviewPreviewNone);
-    if (source == workshopPreviewSources['pet']) {
-      return ListPageRow(
-        title: title,
-        value: l10n.workshopPublishReviewPreviewIdle,
-        leading: cover == null ? null : WorkshopCoverThumb(bytes: cover!.bytes, size: 40, pixelArt: true),
-        leadingWidth: 40,
-      );
-    }
     if (cover == null) return ListPageRow(title: title, value: l10n.workshopPublishCoverChosen);
-    return ListPageRow(title: title, trailing: WorkshopCoverThumb(bytes: cover!.bytes, size: 40));
+    return ListPageRow(
+      title: title,
+      trailing: WorkshopCoverThumb(bytes: cover!.bytes, size: 40),
+    );
   }
 }

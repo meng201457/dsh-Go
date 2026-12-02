@@ -40,8 +40,7 @@ Uri? workshopPreviewUri(WidgetRef ref, WorkshopEntry entry) {
   };
 }
 
-/// The picture itself. Pixel pets are drawn with hard edges; a companion's
-/// cover is smoothed. While it loads, and if it cannot be had, [fallback]
+/// The picture itself. While it loads, and if it cannot be had, [fallback]
 /// stays: a missing picture says nothing about the package.
 class WorkshopPreviewImage extends StatelessWidget {
   const WorkshopPreviewImage({
@@ -58,18 +57,16 @@ class WorkshopPreviewImage extends StatelessWidget {
   final Widget fallback;
   final BoxFit fit;
 
-  /// The longest side to decode to, in physical pixels. Not used for pixel
-  /// pets: resampling would blur them.
+  /// The longest side to decode to, in physical pixels.
   final int? cacheExtent;
 
   @override
   Widget build(BuildContext context) {
-    final pixel = kind == 'pet';
     return Image.network(
       uri.toString(),
       fit: fit,
-      filterQuality: pixel ? FilterQuality.none : FilterQuality.medium,
-      cacheWidth: pixel ? null : cacheExtent,
+      filterQuality: FilterQuality.medium,
+      cacheWidth: cacheExtent,
       gaplessPlayback: true,
       excludeFromSemantics: true,
       frameBuilder: (context, child, frame, synchronous) => frame == null && !synchronous ? fallback : child,
@@ -105,7 +102,7 @@ class WorkshopEntryAvatar extends ConsumerWidget {
             uri: uri,
             kind: entry.metadata.kind,
             fallback: letter,
-            fit: entry.metadata.kind == 'pet' ? BoxFit.contain : BoxFit.cover,
+            fit: BoxFit.cover,
             cacheExtent: (size * MediaQuery.devicePixelRatioOf(context)).ceil(),
           ),
         ),

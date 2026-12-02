@@ -68,7 +68,7 @@ class AppearanceEntryTile extends ConsumerWidget {
   }
 }
 
-/// 设置 › 主题:明暗、配色(预设 / 自定义 / 跟随壁纸)、功能图标、桌面图标。宠物在
+/// 设置 › 主题:明暗、配色(预设 / 自定义 / 跟随壁纸)、功能图标、桌面图标。
 /// 设置首页自成一行。
 ///
 /// 选什么都即时生效:整个 App 的主题随之交叉淡变(`AppMotion.standard`),

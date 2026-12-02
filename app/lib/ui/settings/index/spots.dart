@@ -68,10 +68,8 @@ enum SettingsPageId {
   media,
   plugins,
   appearance,
-  pets,
   interface,
   notifications,
-  voiceReading,
   performance,
   background,
   privacy,
@@ -448,16 +446,6 @@ final _pages = <SettingsPageMeta>[
     links: const ['appearance'],
   ),
   SettingsPageMeta(
-    SettingsPageId.pets,
-    title: (l) => l.botsPets,
-    group: _look,
-    keywords: (l) => l.searchKwPets,
-    ohosKeywords: (l) => l.harmonyKwPets,
-    freq: Freq.medium,
-    links: const ['pets'],
-  ),
-  // 通用
-  SettingsPageMeta(
     SettingsPageId.interface,
     title: (l) => l.hubSettingsInterface,
     group: _general,
@@ -471,15 +459,6 @@ final _pages = <SettingsPageMeta>[
     keywords: (l) => l.searchKwNotifications,
     freq: Freq.medium,
     links: const ['notifications'],
-  ),
-  // 瘦身包不带声音：朗读/语音通话/本机语音模型已删除，整页「语音」设置随之移除；
-  // 伙伴自己的声音设置还在。
-  SettingsPageMeta(
-    SettingsPageId.voiceReading,
-    title: (l) => l.speechVoiceTitle,
-    group: _general,
-    keywords: (l) => l.searchKwVoiceReading,
-    links: const ['voice-reading'],
   ),
   SettingsPageMeta(
     SettingsPageId.performance,
@@ -746,63 +725,6 @@ abstract final class Spots {
     page: SettingsPageId.appearance,
     title: (l) => l.wallpaperTitle,
     keywords: (l) => l.searchKwWallpaper,
-  );
-
-  // 宠物.
-  static final petSize = SettingSpot(
-    'pet-size',
-    page: SettingsPageId.pets,
-    title: (l) => l.botsPetSize,
-    keywords: (l) => l.searchKwPetSize,
-  );
-  static final petQuiet = SettingSpot(
-    'pet-quiet',
-    page: SettingsPageId.pets,
-    title: (l) => l.botsPetQuiet,
-    keywords: (l) => l.searchKwPetQuiet,
-  );
-  static final petOutsideApp = SettingSpot(
-    'pet-outside-app',
-    page: SettingsPageId.pets,
-    title: (l) => l.botsPetOutsideApp,
-    keywords: (l) => l.searchKwPetOutside,
-    androidOnly: true,
-    iosToo: true,
-  );
-  static final petDisplayWhen = SettingSpot(
-    'pet-display-when',
-    page: SettingsPageId.pets,
-    title: (l) => l.botsPetDisplayWhen,
-    keywords: (l) => l.searchKwPetDisplayWhen,
-    androidOnly: true,
-    iosToo: true,
-  );
-  static final petOverlayShows = SettingSpot(
-    'pet-overlay-shows',
-    page: SettingsPageId.pets,
-    title: (l) => l.botsPetOverlayShows,
-    keywords: (l) => l.searchKwPetOverlayShows,
-    androidOnly: true,
-  );
-  static final petOverlayFraming = SettingSpot(
-    'pet-overlay-framing',
-    page: SettingsPageId.pets,
-    title: (l) => l.botsPetOverlayFraming,
-    keywords: (l) => l.searchKwPetOverlayFraming,
-    androidOnly: true,
-  );
-  static final petMake = SettingSpot(
-    'pet-make',
-    page: SettingsPageId.pets,
-    title: (l) => l.botsPetMake,
-    keywords: (l) => l.searchKwPets,
-  );
-  static final workshop = SettingSpot(
-    'workshop',
-    page: SettingsPageId.pets,
-    title: (l) => l.workshopTitle,
-    keywords: (l) => l.searchKwWorkshop,
-    condition: SpotCondition.workshopBuilt,
   );
 
   // 界面.
@@ -1157,14 +1079,6 @@ final _rows = <SettingSpot>[
   Spots.iconShortcut,
   Spots.launchScreen,
   Spots.wallpaper,
-  Spots.petSize,
-  Spots.petQuiet,
-  Spots.petOutsideApp,
-  Spots.petDisplayWhen,
-  Spots.petOverlayShows,
-  Spots.petOverlayFraming,
-  Spots.petMake,
-  Spots.workshop,
   Spots.uiMode,
   Spots.hardwareEnterSends,
   Spots.chatSuggestions,

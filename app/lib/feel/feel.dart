@@ -34,7 +34,6 @@ enum Cue {
   micOff('mic_off'),
   launch('launch'),
   modeWork('mode_work'),
-  modeCompanion('mode_companion'),
   modeTavern('mode_tavern'),
   on('switch_on'),
   off('switch_off'),

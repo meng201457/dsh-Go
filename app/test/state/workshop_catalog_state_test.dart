@@ -17,8 +17,10 @@ void main() {
       return [];
     };
     final client = StateClient()..cached = stateSnapshot(stale: true);
-    final container = stateContainer(packages: packages,
-      sources: [StateSource(client, StateRepository(client, packages))]);
+    final container = stateContainer(
+      packages: packages,
+      sources: [StateSource(client, StateRepository(client, packages))],
+    );
     final pending = container.read(workshopCatalogProvider.notifier).ready;
     final settled = stateSettled(pending);
     try {
@@ -73,10 +75,13 @@ void main() {
 
   test('offline without a usable copy exposes stable error and cache issue', () async {
     final packages = StatePackages();
-    final client = StateClient()..issue = 'workshop_cache_storage'
+    final client = StateClient()
+      ..issue = 'workshop_cache_storage'
       ..readNetwork = (_) async => throw const WorkshopException('workshop_network');
-    final container = stateContainer(packages: packages,
-      sources: [StateSource(client, StateRepository(client, packages))]);
+    final container = stateContainer(
+      packages: packages,
+      sources: [StateSource(client, StateRepository(client, packages))],
+    );
     try {
       await container.read(workshopCatalogProvider.notifier).ready;
       final state = container.read(workshopCatalogProvider);
@@ -85,19 +90,23 @@ void main() {
       expect(state.refreshError, 'workshop_network');
       expect(state.cacheIssue, 'workshop_cache_storage');
       expect(state.loading, isFalse);
-    } finally { container.dispose(); }
+    } finally {
+      container.dispose();
+    }
   });
 
   test('explicit refresh retries a failed client factory without an automatic loop', () async {
     final packages = StatePackages(), client = StateClient();
     var attempts = 0;
-    final container = stateContainer(packages: packages,
+    final container = stateContainer(
+      packages: packages,
       sources: [StateSource(client, StateRepository(client, packages))],
       loadClient: (source) async {
         attempts++;
         if (attempts == 1) throw const WorkshopException('workshop_storage');
         return source.client;
-      });
+      },
+    );
     try {
       final controller = container.read(workshopCatalogProvider.notifier);
       await controller.ready;
@@ -109,14 +118,18 @@ void main() {
       expect(container.read(workshopCatalogProvider).refreshError, isNull);
       expect(container.read(workshopCatalogProvider).items, hasLength(1));
       expect(client.networkReads, 1);
-    } finally { container.dispose(); }
+    } finally {
+      container.dispose();
+    }
   });
 
   test('a refresh failure keeps the previous catalog and item projection', () async {
     final packages = StatePackages()..rows = [stateInstalled()];
     final client = StateClient();
-    final container = stateContainer(packages: packages,
-      sources: [StateSource(client, StateRepository(client, packages))]);
+    final container = stateContainer(
+      packages: packages,
+      sources: [StateSource(client, StateRepository(client, packages))],
+    );
     try {
       final controller = container.read(workshopCatalogProvider.notifier);
       await controller.ready;
@@ -128,20 +141,28 @@ void main() {
       expect(after.items.single, same(before.items.single));
       expect(after.refreshError, 'workshop_timeout');
       expect(after.refreshing, isFalse);
-    } finally { container.dispose(); }
+    } finally {
+      container.dispose();
+    }
   });
 
   test('kind and name or author filtering share the unfiltered detail state', () async {
     final packages = StatePackages();
-    final client = StateClient()..network = stateSnapshot(companion: false, entries: [
-      stateEntry(author: 'Alice', en: 'Golden Cat'),
-      stateEntry(kind: 'companion', id: 'model', zh: '角色', en: 'Model', author: 'Bob'),
-      stateEntry(id: 'new-app', minApp: '9.0.0'),
-      stateEntry(kind: 'future', id: 'unknown'),
-      stateEntry(id: 'withdrawn', blocked: ['2.0.0']),
-    ]);
-    final container = stateContainer(packages: packages,
-      sources: [StateSource(client, StateRepository(client, packages))]);
+    final client = StateClient()
+      ..network = stateSnapshot(
+        companion: false,
+        entries: [
+          stateEntry(author: 'Alice', en: 'Golden Cat'),
+          stateEntry(kind: 'companion', id: 'model', zh: '角色', en: 'Model', author: 'Bob'),
+          stateEntry(id: 'new-app', minApp: '9.0.0'),
+          stateEntry(kind: 'future', id: 'unknown'),
+          stateEntry(id: 'withdrawn', blocked: ['2.0.0']),
+        ],
+      );
+    final container = stateContainer(
+      packages: packages,
+      sources: [StateSource(client, StateRepository(client, packages))],
+    );
     try {
       final controller = container.read(workshopCatalogProvider.notifier);
       await controller.ready;
@@ -152,24 +173,25 @@ void main() {
       expect(container.read(workshopCatalogProvider).visibleItems, contains(original));
       controller.setQuery('golden');
       expect(container.read(workshopCatalogProvider).visibleItems, [original]);
-      controller.setKind(WorkshopKindFilter.companion);
-      expect(container.read(workshopCatalogProvider).visibleItems, isEmpty);
+      controller.setKind(WorkshopKindFilter.theme);
       controller.setQuery('');
-      expect(container.read(workshopCatalogProvider).visibleItems.single.entry.metadata.kind, 'companion');
       expect(container.read(workshopItemProvider('pet/cat')), same(original));
-      expect(container.read(workshopItemProvider('companion/model'))!.unavailable, 'workshop_companion_disabled');
       expect(container.read(workshopItemProvider('pet/new-app'))!.unavailable, 'workshop_min_app');
       expect(container.read(workshopItemProvider('future/unknown'))!.unavailable, 'workshop_unsupported_kind');
       expect(container.read(workshopItemProvider('pet/withdrawn'))!.unavailable, 'workshop_version_withdrawn');
       expect(container.read(workshopItemProvider('pet/absent')), isNull);
-    } finally { container.dispose(); }
+    } finally {
+      container.dispose();
+    }
   });
 
   test('local projection failure keeps public metadata and marks installation unknown', () async {
     final packages = StatePackages()..list = () async => throw const WorkshopException('workshop_storage');
     final client = StateClient();
-    final container = stateContainer(packages: packages,
-      sources: [StateSource(client, StateRepository(client, packages))]);
+    final container = stateContainer(
+      packages: packages,
+      sources: [StateSource(client, StateRepository(client, packages))],
+    );
     try {
       final controller = container.read(workshopCatalogProvider.notifier);
       await controller.ready;
@@ -183,19 +205,27 @@ void main() {
       expect(container.read(workshopCatalogProvider).localError, isNull);
       expect(container.read(workshopCatalogProvider).items.single.updateAvailable, isTrue);
       expect(client.networkReads, 1);
-    } finally { container.dispose(); }
+    } finally {
+      container.dispose();
+    }
   });
 
   test('old-origin completion cannot overwrite the new catalog', () async {
     final packages = StatePackages();
     final oldClient = StateClient(), newClient = StateClient(origin: otherStateOrigin);
     final entered = Completer<void>(), oldResult = Completer<WorkshopCatalogSnapshot>();
-    oldClient.readNetwork = (_) { entered.complete(); return oldResult.future; };
+    oldClient.readNetwork = (_) {
+      entered.complete();
+      return oldResult.future;
+    };
     newClient.network = stateSnapshot(entries: [stateEntry(id: 'new-origin')]);
-    final container = stateContainer(packages: packages, sources: [
-      StateSource(oldClient, StateRepository(oldClient, packages)),
-      StateSource(newClient, StateRepository(newClient, packages)),
-    ]);
+    final container = stateContainer(
+      packages: packages,
+      sources: [
+        StateSource(oldClient, StateRepository(oldClient, packages)),
+        StateSource(newClient, StateRepository(newClient, packages)),
+      ],
+    );
     final oldPending = container.read(workshopCatalogProvider.notifier).ready;
     final oldSettled = stateSettled(oldPending);
     try {
@@ -218,8 +248,10 @@ void main() {
 
   test('overlapping refresh requests share one network operation', () async {
     final packages = StatePackages(), client = StateClient();
-    final container = stateContainer(packages: packages,
-      sources: [StateSource(client, StateRepository(client, packages))]);
+    final container = stateContainer(
+      packages: packages,
+      sources: [StateSource(client, StateRepository(client, packages))],
+    );
     final gate = Completer<WorkshopCatalogSnapshot>();
     Future<void>? one, two;
     try {

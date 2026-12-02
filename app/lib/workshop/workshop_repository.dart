@@ -5,8 +5,6 @@ import 'package:archive/archive.dart';
 import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/services.dart';
 
-import '../companion/companion_pack.dart';
-import '../pets/pet_library.dart';
 import '../themes/theme_library.dart';
 import '../update/downloader.dart';
 import '../update/installer.dart';
@@ -25,6 +23,7 @@ export '../update/downloader.dart' show CancelToken, DownloadProgress;
 sealed class WorkshopLocalEntry {
   const WorkshopLocalEntry({required this.localId, this.issue});
   final String localId;
+
   /// Stable local diagnostic, separate from catalog availability/withdrawal.
   final String? issue;
 }
@@ -42,7 +41,13 @@ class WorkshopInstallationIssue extends WorkshopLocalEntry {
 }
 
 class WorkshopItemState {
-  const WorkshopItemState({required this.entry, this.installed, this.unavailable, this.updateAvailable = false, this.installedWithdrawn = false});
+  const WorkshopItemState({
+    required this.entry,
+    this.installed,
+    this.unavailable,
+    this.updateAvailable = false,
+    this.installedWithdrawn = false,
+  });
   final WorkshopEntry entry;
   final WorkshopInstalled? installed;
   final String? unavailable;
@@ -50,11 +55,16 @@ class WorkshopItemState {
   final bool installedWithdrawn;
 }
 
-/// Installed resources remain visible when their public entry disappears.
+/// Installed themes remain visible when their public entry disappears.
 /// A withdrawn release is still removable and is never silently reinstalled.
 class WorkshopInstalledState {
-  const WorkshopInstalledState({required this.installed, this.entry, this.unavailable,
-    this.updateAvailable = false, this.installedWithdrawn = false});
+  const WorkshopInstalledState({
+    required this.installed,
+    this.entry,
+    this.unavailable,
+    this.updateAvailable = false,
+    this.installedWithdrawn = false,
+  });
   final WorkshopLocalEntry installed;
   final WorkshopEntry? entry;
   final String? unavailable;
@@ -71,117 +81,51 @@ abstract interface class WorkshopPackages {
   Future<void> remove(WorkshopInstalled installed);
 }
 
+// 瘦身包不带伙伴/桌宠: 工坊只装主题包，宠物包与伙伴包两条槽位已删。
 class LocalWorkshopPackages implements WorkshopPackages {
-  const LocalWorkshopPackages({required this.pets, required this.companion, this.themes});
-  final PetLibrary pets;
-  final CompanionPackStore companion;
+  const LocalWorkshopPackages({required this.themes});
   final ThemeLibrary? themes;
 
   @override
   Future<List<WorkshopLocalEntry>> installed() async {
-    final found = await pets.workshopReceipts();
-    final result = <WorkshopLocalEntry>[
+    final themeLib = themes;
+    if (themeLib == null) return const [];
+    final found = await themeLib.workshopReceipts();
+    return [
       for (final entry in found.entries)
         if (entry.value.receipt case final receipt?)
           WorkshopInstalled(localId: entry.key, receipt: receipt, issue: entry.value.issue)
         else
           WorkshopInstallationIssue(localId: entry.key, issue: entry.value.issue!),
     ];
-    if (themes case final themeLib?) {
-      final themeFound = await themeLib.workshopReceipts();
-      for (final entry in themeFound.entries) {
-        if (entry.value.receipt case final receipt?) {
-          result.add(WorkshopInstalled(localId: entry.key, receipt: receipt, issue: entry.value.issue));
-        } else {
-          result.add(WorkshopInstallationIssue(localId: entry.key, issue: entry.value.issue!));
-        }
-      }
-    }
-    // Listing isolates expected failures from this slot, including recovery.
-    // Errors not converted by the store still escape this boundary.
-    try {
-      final character = await companion.workshopReceipt();
-      if (character != null) {
-        if (character.kind != 'companion') {
-          workshopInvalid('workshop_install_record');
-        }
-        result.add(WorkshopInstalled(localId: 'companion', receipt: character));
-      }
-      // The others on her shelf are installed too, each under her own key.
-      for (final entry in await companion.roster()) {
-        if (!entry.active && entry.workshop?.kind == 'companion') {
-          result.add(WorkshopInstalled(localId: '$_shelvedCompanion${entry.key}', receipt: entry.workshop!));
-        }
-      }
-    } on WorkshopException catch (error) {
-      result.add(WorkshopInstallationIssue(localId: 'companion', issue: workshopLocalError(error).code));
-    } on FileSystemException catch (error) {
-      result.add(WorkshopInstallationIssue(localId: 'companion', issue: workshopLocalError(error).code));
-    } on CompanionPackException catch (error) {
-      result.add(WorkshopInstallationIssue(localId: 'companion', issue: workshopLocalError(error).code));
-    }
-    return result;
   }
+
   @override
-  Future<int> copyOverhead(String kind) async => kind == 'companion' ? await companion.runtimeBytes() : 0;
+  Future<int> copyOverhead(String kind) async => 0;
 
   @override
   Future<WorkshopInstalled> install(File archive, WorkshopReceipt receipt, {required bool replaceExisting}) async {
-    switch (receipt.kind) {
-      case 'pet':
-        final result = await pets.install(archive, workshop: receipt, replaceExisting: replaceExisting);
-        return WorkshopInstalled(localId: result.id, receipt: receipt);
-      case 'companion':
-        try {
-          await companion.install(archive.path, workshop: receipt, replaceExisting: replaceExisting);
-        } on CompanionPackException catch (error) {
-          // Her first companion on this phone: a pack from the Workshop carries
-          // no runtime, so the one inside the app goes in first, as a file
-          // import does (she then waits on the shelf).
-          if (error.problem != CompanionPackProblem.noRuntime) rethrow;
-          final bundled = await loadBundledCompanionPack();
-          if (bundled == null) rethrow;
-          final stamp = DateTime.now().microsecondsSinceEpoch;
-          final runtime = File('${companion.root.parent.path}/companion-runtime-$stamp.zip');
-          try {
-            await runtime.writeAsBytes(bundled, flush: true);
-            await companion.installBundled(runtime.path);
-          } finally {
-            if (await runtime.exists()) await runtime.delete();
-          }
-          await companion.install(archive.path, workshop: receipt, replaceExisting: replaceExisting);
-        }
-        return WorkshopInstalled(localId: 'companion', receipt: receipt);
-      case 'theme':
-        final themeLib = themes;
-        if (themeLib == null) workshopInvalid('workshop_unsupported_kind');
-        final result = await themeLib.install(archive, workshop: receipt, replaceExisting: replaceExisting);
-        return WorkshopInstalled(localId: result.id, receipt: receipt);
-      default: workshopInvalid('workshop_unsupported_kind');
-    }
+    if (receipt.kind != 'theme') workshopInvalid('workshop_unsupported_kind');
+    final themeLib = themes;
+    if (themeLib == null) workshopInvalid('workshop_unsupported_kind');
+    final result = await themeLib.install(archive, workshop: receipt, replaceExisting: replaceExisting);
+    return WorkshopInstalled(localId: result.id, receipt: receipt);
   }
+
   @override
   Future<void> remove(WorkshopInstalled installed) async {
-    switch (installed.receipt.kind) {
-      case 'pet': await pets.remove(installed.localId, expectedWorkshop: installed.receipt);
-      case 'companion' when installed.localId.startsWith(_shelvedCompanion):
-        await companion.removeShelved(installed.localId.substring(_shelvedCompanion.length));
-      case 'companion': await companion.remove(expectedWorkshop: installed.receipt);
-      case 'theme':
-        final themeLib = themes;
-        if (themeLib == null) workshopInvalid('workshop_unsupported_kind');
-        await themeLib.remove(installed.localId, expectedWorkshop: installed.receipt);
-      default: workshopInvalid('workshop_unsupported_kind');
-    }
+    if (installed.receipt.kind != 'theme') workshopInvalid('workshop_unsupported_kind');
+    final themeLib = themes;
+    if (themeLib == null) workshopInvalid('workshop_unsupported_kind');
+    await themeLib.remove(installed.localId, expectedWorkshop: installed.receipt);
   }
 }
 
 /// Public metadata before an archive has been exported and hashed. The actual
 /// declaration of sharing rights is a separate explicit submit argument.
 class WorkshopPublication {
-  WorkshopPublication(Map<String, Object?> value) : _value = WorkshopMetadata.fromJson({
-    ...value, 'sha256': '0' * 64, 'size': 1, 'rightsConfirmed': true,
-  });
+  WorkshopPublication(Map<String, Object?> value)
+    : _value = WorkshopMetadata.fromJson({...value, 'sha256': '0' * 64, 'size': 1, 'rightsConfirmed': true});
   final WorkshopMetadata _value;
   String get kind => _value.kind;
   String get id => _value.id;
@@ -189,21 +133,28 @@ class WorkshopPublication {
   String get license => _value.license;
   String get source => _value.source;
   String? get previewSource => _value.previewSource;
-  WorkshopMetadata withArchive(String sha256, int size) => WorkshopMetadata.fromJson({..._value.toJson(), 'sha256': sha256, 'size': size});
+  WorkshopMetadata withArchive(String sha256, int size) =>
+      WorkshopMetadata.fromJson({..._value.toJson(), 'sha256': sha256, 'size': size});
 }
 
 class WorkshopPreparedUpload {
   const WorkshopPreparedUpload({required this.file, required this.metadata, required this.files});
   final File file;
   final WorkshopMetadata metadata;
+
   /// The UI can show exactly which archive members will be submitted.
   final List<String> files;
 }
 
 class WorkshopRepository {
-  WorkshopRepository({required this.client, required this.packages, required this.downloadDirectory,
-    required this.appVersion, Future<int?> Function()? freeBytes, this._hasher = sha256OfFile})
-    : freeBytes = freeBytes ?? _nativeFreeBytes;
+  WorkshopRepository({
+    required this.client,
+    required this.packages,
+    required this.downloadDirectory,
+    required this.appVersion,
+    Future<int?> Function()? freeBytes,
+    this._hasher = sha256OfFile,
+  }) : freeBytes = freeBytes ?? _nativeFreeBytes;
   final WorkshopClient client;
   final WorkshopPackages packages;
   final Directory downloadDirectory;
@@ -213,13 +164,17 @@ class WorkshopRepository {
   // A replacement provider may overlap a still-closing repository. The
   // downloader and cache pruning share a queue across instances of one root.
   static final _queues = <String, _WorkshopRepositoryQueue>{};
-  _WorkshopRepositoryQueue get _queue => _queues.putIfAbsent(
-    downloadDirectory.absolute.uri.normalizePath().toString(), _WorkshopRepositoryQueue.new);
+  _WorkshopRepositoryQueue get _queue =>
+      _queues.putIfAbsent(downloadDirectory.absolute.uri.normalizePath().toString(), _WorkshopRepositoryQueue.new);
 
   Future<T> _exclusive<T>(Future<T> Function() body) {
     final queue = _queue;
     final run = queue.tail.then((_) async {
-      try { return await body(); } on Object catch (error) { throw workshopLocalError(error); }
+      try {
+        return await body();
+      } on Object catch (error) {
+        throw workshopLocalError(error);
+      }
     });
     queue.tail = run.then((_) {}, onError: (_) {});
     return run;
@@ -237,48 +192,62 @@ class WorkshopRepository {
     return installed.map((item) {
       if (item is! WorkshopInstalled) return WorkshopInstalledState(installed: item, unavailable: item.issue);
       final receipt = item.receipt;
-      if (receipt.origin != client.origin) return WorkshopInstalledState(installed: item, unavailable: 'workshop_other_origin');
+      if (receipt.origin != client.origin)
+        return WorkshopInstalledState(installed: item, unavailable: 'workshop_other_origin');
       final entry = catalog.find(receipt.kind, receipt.id);
       final withdrawn = catalog.blocked(receipt.kind, receipt.id, receipt.version);
-      if (receipt.kind == 'companion' && !catalog.features.companion) {
-        return WorkshopInstalledState(installed: item, entry: entry, installedWithdrawn: withdrawn,
-          unavailable: 'workshop_companion_disabled');
-      }
       if (entry == null) {
-        return WorkshopInstalledState(installed: item, installedWithdrawn: withdrawn,
-          unavailable: withdrawn ? 'workshop_version_withdrawn' : 'workshop_not_found');
+        return WorkshopInstalledState(
+          installed: item,
+          installedWithdrawn: withdrawn,
+          unavailable: withdrawn ? 'workshop_version_withdrawn' : 'workshop_not_found',
+        );
       }
       final state = _state(catalog, entry, [item]);
-      return WorkshopInstalledState(installed: item, entry: entry, unavailable: state.unavailable,
-        updateAvailable: state.updateAvailable, installedWithdrawn: state.installedWithdrawn);
+      return WorkshopInstalledState(
+        installed: item,
+        entry: entry,
+        unavailable: state.unavailable,
+        updateAvailable: state.updateAvailable,
+        installedWithdrawn: state.installedWithdrawn,
+      );
     }).toList();
   });
 
   WorkshopItemState _state(WorkshopCatalog catalog, WorkshopEntry entry, List<WorkshopLocalEntry> installed) {
     final meta = entry.metadata;
-    final old = installed.whereType<WorkshopInstalled>().where((item) => item.receipt.origin == client.origin && item.receipt.identity == meta.identity).firstOrNull;
+    final old = installed
+        .whereType<WorkshopInstalled>()
+        .where((item) => item.receipt.origin == client.origin && item.receipt.identity == meta.identity)
+        .firstOrNull;
     var unavailable = catalog.unavailable(entry, appVersion);
     var update = false;
     if (old != null) {
-      final comparison = WorkshopVersion.tryParse(meta.version)!.compareTo(WorkshopVersion.tryParse(old.receipt.version)!);
+      final comparison = WorkshopVersion.tryParse(meta.version)!
+          .compareTo(WorkshopVersion.tryParse(old.receipt.version)!);
       if (comparison == 0 && meta.sha256 != old.receipt.sha256) unavailable = 'workshop_version_rewritten';
       update = comparison > 0 && unavailable == null;
     }
-    return WorkshopItemState(entry: entry, installed: old, unavailable: unavailable, updateAvailable: update,
-      installedWithdrawn: old != null && catalog.blocked(old.receipt.kind, old.receipt.id, old.receipt.version));
+    return WorkshopItemState(
+      entry: entry,
+      installed: old,
+      unavailable: unavailable,
+      updateAvailable: update,
+      installedWithdrawn: old != null && catalog.blocked(old.receipt.kind, old.receipt.id, old.receipt.version),
+    );
   }
 
   Future<WorkshopEntry> _current(WorkshopEntry requested) async {
     final catalog = (await client.catalog(requireFresh: true)).catalog;
     final m = requested.metadata;
     if (!m.supported) workshopInvalid('workshop_unsupported_kind');
-    if (m.kind == 'companion' && !catalog.features.companion) workshopInvalid('workshop_companion_disabled');
     if (catalog.blocked(m.kind, m.id, m.version)) workshopInvalid('workshop_version_withdrawn');
     final now = catalog.find(m.kind, m.id);
     if (now == null) workshopInvalid('workshop_not_found');
     final reason = catalog.unavailable(now, appVersion);
     if (reason != null) workshopInvalid(reason);
-    if (now.metadata.version != m.version || now.metadata.sha256 != m.sha256 || now.metadata.size != m.size) workshopInvalid('workshop_catalog_changed');
+    if (now.metadata.version != m.version || now.metadata.sha256 != m.sha256 || now.metadata.size != m.size)
+      workshopInvalid('workshop_catalog_changed');
     return now;
   }
 
@@ -300,9 +269,17 @@ class WorkshopRepository {
     }
   }
 
-  Future<WorkshopInstalled> install(WorkshopEntry requested, {bool replaceExisting = false, CancelToken? cancel,
-    void Function(DownloadProgress)? onProgress, void Function()? onVerifying}) => _exclusive(() async {
-    void cancelled() { if (cancel?.isCancelled ?? false) workshopInvalid('workshop_cancelled'); }
+  Future<WorkshopInstalled> install(
+    WorkshopEntry requested, {
+    bool replaceExisting = false,
+    CancelToken? cancel,
+    void Function(DownloadProgress)? onProgress,
+    void Function()? onVerifying,
+  }) => _exclusive(() async {
+    void cancelled() {
+      if (cancel?.isCancelled ?? false) workshopInvalid('workshop_cancelled');
+    }
+
     cancelled();
     final entry = await _current(requested), meta = entry.metadata;
     await _keepDownload(meta.sha256);
@@ -314,18 +291,27 @@ class WorkshopRepository {
     cancelled();
     final transport = _WorkshopDownloadHttp(client.http, client.origin.resolve(meta.archivePath), meta.size);
     final downloader = ApkDownloader(http: transport, directory: downloadDirectory, hasher: _hasher);
-    final outcome = await downloader.download(fileName: '${meta.sha256}.zip', sha256: meta.sha256,
-      urls: [DownloadUrl(client.origin.resolve(meta.archivePath), mirrorId: null, label: 'Workshop')], expectedSize: meta.size,
-      cancel: cancel, onProgress: onProgress, onVerifying: onVerifying);
+    final outcome = await downloader.download(
+      fileName: '${meta.sha256}.zip',
+      sha256: meta.sha256,
+      urls: [DownloadUrl(client.origin.resolve(meta.archivePath), mirrorId: null, label: 'Workshop')],
+      expectedSize: meta.size,
+      cancel: cancel,
+      onProgress: onProgress,
+      onVerifying: onVerifying,
+    );
     cancelled();
     switch (outcome) {
-      case DownloadCancelled(): workshopInvalid('workshop_cancelled');
+      case DownloadCancelled():
+        workshopInvalid('workshop_cancelled');
       case DownloadFailed(:final failure):
         if (transport.failure case final error?) throw error;
         if (failure == DownloadFailure.storage) await _space(installSpace);
         workshopInvalid(switch (failure) {
-          DownloadFailure.network => 'workshop_network', DownloadFailure.unavailable => 'workshop_download_unavailable',
-          DownloadFailure.checksum => 'workshop_sha_mismatch', DownloadFailure.storage => 'workshop_storage',
+          DownloadFailure.network => 'workshop_network',
+          DownloadFailure.unavailable => 'workshop_download_unavailable',
+          DownloadFailure.checksum => 'workshop_sha_mismatch',
+          DownloadFailure.storage => 'workshop_storage',
         });
       case DownloadDone(:final file):
         if (await file.length() != meta.size) workshopInvalid('workshop_size_mismatch');
@@ -334,7 +320,17 @@ class WorkshopRepository {
         // handoff. Later withdrawals do not revoke an installation in flight.
         await _current(entry);
         cancelled();
-        return packages.install(file, WorkshopReceipt(kind: meta.kind, id: meta.id, version: meta.version, sha256: meta.sha256, origin: client.origin), replaceExisting: replaceExisting);
+        return packages.install(
+          file,
+          WorkshopReceipt(
+            kind: meta.kind,
+            id: meta.id,
+            version: meta.version,
+            sha256: meta.sha256,
+            origin: client.origin,
+          ),
+          replaceExisting: replaceExisting,
+        );
     }
   });
 
@@ -344,14 +340,7 @@ class WorkshopRepository {
   });
 
   /// Exporting is explicit; no account settings or personal state are read.
-  Future<WorkshopPreparedUpload> preparePet(PetLibrary library, String localId, File destination, WorkshopPublication publication,
-    {bool petIdleDownscale = false}) => _exclusive(() async {
-    if (publication.kind != 'pet') workshopInvalid('workshop_unsupported_kind');
-    final file = await library.exportZip(localId, destination, publicId: publication.id,
-      author: publication.author, license: publication.license, source: publication.source);
-    return _prepared(file, publication, petIdleDownscale: petIdleDownscale);
-  });
-
+  /// Exporting is explicit; no account settings or personal state are read.
   Future<WorkshopPreparedUpload> prepareTheme(
     ThemeLibrary library,
     String localId,
@@ -402,57 +391,17 @@ class WorkshopRepository {
     }
   });
 
-  Future<WorkshopPreparedUpload> prepareCompanion(CompanionPackStore store, File destination, WorkshopPublication publication,
-    {String? name, String? persona, WorkshopPreviewInput? preview}) => _exclusive(() async {
-    if (publication.kind != 'companion') workshopInvalid('workshop_unsupported_kind');
-    if (publication.previewSource != null && preview == null) workshopInvalid('workshop_preview_missing');
-    if (preview?.source != publication.previewSource) workshopInvalid('workshop_bad_metadata');
-    if (preview == null) {
-      final file = await store.exportZip(destination, name: name, persona: persona,
-        author: publication.author, license: publication.license, source: publication.source);
-      return _prepared(file, publication);
-    }
-    final target = await workshopExportTarget(destination);
-    // Preserve exportZip's source-directory boundary before creating either
-    // the intermediate snapshot or the final ZIP. No live model is rewritten.
-    final home = await store.root.exists() ? await store.root.resolveSymbolicLinks()
-        : store.root.absolute.uri.normalizePath().toFilePath();
-    final prefix = home.endsWith(Platform.pathSeparator) ? home : '$home${Platform.pathSeparator}';
-    if (target.path == home || target.path.startsWith(prefix)) {
-      throw const CompanionPackException(CompanionPackProblem.storage);
-    }
-    Directory? owned;
-    try {
-      await target.parent.create(recursive: true);
-      final directory = await target.parent.createTemp('.workshop-preview-');
-      owned = directory;
-      final exported = await store.exportZip(File('${directory.path}/model.zip'), name: name, persona: persona,
-        author: publication.author, license: publication.license, source: publication.source);
-      final bytes = await compute(workshopCompanionPreviewZip, (await exported.readAsBytes(), preview));
-      // Export has already released its queue. This writer only writes its
-      // staging file; nesting store.exportZip here would wait on the same queue.
-      await workshopCommitExport(target, (staging) async {
-        await staging.writeAsBytes(bytes, flush: true);
-      });
-      return await _prepared(target, publication);
-    } finally {
-      final directory = owned;
-      try { if (directory != null && await directory.exists()) await directory.delete(recursive: true); }
-      on FileSystemException { /* Preserve the preparation result; only our private snapshot may remain. */ }
-    }
-  });
-
-  Future<WorkshopPreparedUpload> _prepared(File file, WorkshopPublication publication, {bool petIdleDownscale = false}) async {
+  Future<WorkshopPreparedUpload> _prepared(File file, WorkshopPublication publication) async {
     final size = await file.length();
     if (size < 1 || size > workshopArchiveBytes) workshopInvalid('workshop_body_too_large');
     final metadata = publication.withArchive(await _hasher(file), size);
     final bytes = await workshopArchiveSnapshot(file, metadata);
     final archive = ZipDecoder().decodeBytes(bytes);
-    if (publication.previewSource == 'pet-idle') {
-      workshopCheckPetPreview(archive, petIdleDownscale: petIdleDownscale);
-    }
-    return WorkshopPreparedUpload(file: file, metadata: metadata,
-      files: List.unmodifiable(archive.files.where((f) => f.isFile).map((f) => f.name).toList()..sort()));
+    return WorkshopPreparedUpload(
+      file: file,
+      metadata: metadata,
+      files: List.unmodifiable(archive.files.where((f) => f.isFile).map((f) => f.name).toList()..sort()),
+    );
   }
 }
 
@@ -461,9 +410,13 @@ class _WorkshopRepositoryQueue {
 }
 
 Future<int?> _nativeFreeBytes() async {
-  try { return (await const ChannelUpdateInstaller().installedApp()).freeBytes; }
-  on MissingPluginException { return null; }
-  on PlatformException { return null; }
+  try {
+    return (await const ChannelUpdateInstaller().installedApp()).freeBytes;
+  } on MissingPluginException {
+    return null;
+  } on PlatformException {
+    return null;
+  }
 }
 
 /// Known package format, content, path, size and compatibility diagnostics.
@@ -478,63 +431,27 @@ Future<int?> _nativeFreeBytes() async {
 /// code, not the source exception's enum. Unlisted/future codes retain the
 /// caller's fallback; an equal string from another source proves no provenance.
 const Set<String> workshopPackageValidationCodes = {
-  'workshop_pet_not_a_zip',
-  'workshop_pet_no_pack',
-  'workshop_pet_bad_pack',
-  'workshop_pet_missing_sheet',
-  'workshop_pet_bad_sheet',
-  'workshop_pet_too_large',
   'workshop_theme_not_a_zip',
   'workshop_theme_no_pack',
   'workshop_theme_bad_pack',
   'workshop_theme_missing_asset',
   'workshop_theme_bad_asset',
   'workshop_theme_too_large',
-  'workshop_companion_bad_index',
-  'workshop_companion_bad_json',
-  'workshop_companion_bad_metadata',
-  'workshop_companion_bad_moc',
-  'workshop_companion_bad_model',
-  'workshop_companion_bad_png',
-  'workshop_companion_bad_reference',
-  'workshop_companion_changed',
-  'workshop_companion_empty_file',
-  'workshop_companion_forbidden_file',
-  'workshop_companion_legacy_model',
-  'workshop_companion_missing_file',
-  'workshop_companion_missing_index',
-  'workshop_companion_missing_model',
-  'workshop_companion_missing_reference',
-  'workshop_companion_missing_texture',
-  'workshop_companion_moc_version',
-  'workshop_companion_no_model',
-  'workshop_companion_not_a_pack',
-  'workshop_companion_runtime_incomplete',
-  'workshop_companion_runtime_mismatch',
-  'workshop_companion_too_large',
-  'workshop_companion_unsafe_path',
 };
 
 WorkshopException workshopLocalError(Object error) {
   if (error is WorkshopException) return error;
   final int? errno;
-  if (error is PetImportException) {
-    errno = error.osErrorCode;
-    if (error.problem != PetImportProblem.storage) return WorkshopException('workshop_pet_${_problemName(error.problem.name)}');
-  } else if (error is ThemeImportException) {
+  if (error is ThemeImportException) {
     errno = error.osErrorCode;
     if (error.problem != ThemeImportProblem.storage) {
       return WorkshopException('workshop_theme_${_problemName(error.problem.name)}');
     }
-  } else if (error is CompanionPackException) {
-    errno = error.osErrorCode;
-    if (error.detail == 'companion_readers_busy') return const WorkshopException('workshop_readers_busy');
-    if (error.problem == CompanionPackProblem.noRuntime) return const WorkshopException('workshop_runtime_missing');
-    if (error.detail != null && RegExp(r'^companion_[a-z_]+$').hasMatch(error.detail!)) return WorkshopException('workshop_${error.detail}');
-    if (error.problem != CompanionPackProblem.storage) return WorkshopException('workshop_companion_${_problemName(error.problem.name)}');
   } else if (error is FileSystemException) {
     errno = error.osError?.errorCode;
-  } else { return workshopTransportError(error); }
+  } else {
+    return workshopTransportError(error);
+  }
   return WorkshopException(const {28, 122}.contains(errno) ? 'workshop_no_space' : 'workshop_storage');
 }
 
@@ -553,7 +470,11 @@ class _WorkshopDownloadHttp implements UpdateHttp {
   }
 
   @override
-  Future<UpdateHttpResponse> get(Uri requested, {Map<String, String> headers = const {}, Duration timeout = const Duration(seconds: 15)}) async {
+  Future<UpdateHttpResponse> get(
+    Uri requested, {
+    Map<String, String> headers = const {},
+    Duration timeout = const Duration(seconds: 15),
+  }) async {
     if (requested != url) _fail('workshop_untrusted_origin');
     final response = await inner.get(requested, headers: headers, timeout: timeout);
     if (response.status != 200 && response.status != 206 && response.status != 416) {
@@ -566,8 +487,11 @@ class _WorkshopDownloadHttp implements UpdateHttp {
     if (response.status == 206) {
       final range = RegExp(r'^bytes (\d+)-(\d+)/(\d+)$').firstMatch(response.headers['content-range'] ?? '');
       final offset = int.tryParse(RegExp(r'^bytes=(\d+)-$').firstMatch(headers['range'] ?? '')?[1] ?? '0');
-      final start = int.tryParse(range?[1] ?? ''), end = int.tryParse(range?[2] ?? ''), total = int.tryParse(range?[3] ?? '');
-      valid = valid && start == offset && start != null && start >= 0 && start < size && end == size - 1 && total == size;
+      final start = int.tryParse(range?[1] ?? ''),
+          end = int.tryParse(range?[2] ?? ''),
+          total = int.tryParse(range?[3] ?? '');
+      valid =
+          valid && start == offset && start != null && start >= 0 && start < size && end == size - 1 && total == size;
       if (start != null) expected = size - start;
     }
     if (!valid || response.contentLength != null && response.contentLength != expected) {
@@ -582,9 +506,11 @@ class _WorkshopDownloadHttp implements UpdateHttp {
       seen += chunk.length;
       return chunk;
     });
-    return UpdateHttpResponse(status: response.status, headers: response.headers, contentLength: response.contentLength, body: bounded);
+    return UpdateHttpResponse(
+      status: response.status,
+      headers: response.headers,
+      contentLength: response.contentLength,
+      body: bounded,
+    );
   }
 }
-
-/// The local id of a companion waiting on the shelf: this, then her key.
-const _shelvedCompanion = 'companion@';

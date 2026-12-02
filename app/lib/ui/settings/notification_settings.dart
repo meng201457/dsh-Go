@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/l10n.dart';
 import '../../runtime/runtime_state.dart';
 import '../../state/android_features.dart';
-import '../../state/live_activity_state.dart';
 import '../../state/notify_state.dart';
 import '../common/note_card.dart';
 import '../shell/page_frame.dart';
@@ -25,10 +24,6 @@ mixin _RefreshOnResume<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     _lifecycle = AppLifecycleListener(
       onResume: () {
         ref.invalidate(notifySystemStatusProvider);
-        ref.invalidate(liveSystemStatusProvider);
-        // 实时活动 may have just been allowed there: offer the running activity
-        // again (the native side posts nothing new if it already shows it).
-        unawaited(ref.read(notifyChannelProvider).live(ref.read(livePushProvider)));
       },
     );
   }
@@ -117,7 +112,6 @@ class _NotificationSettingsPageState extends ConsumerState<NotificationSettingsP
   void _readAgainOnHarmony() {
     if (!_ohos) return;
     ref.invalidate(notifySystemStatusProvider);
-    ref.invalidate(liveSystemStatusProvider);
   }
 
   Widget? _systemNote(NotifySystemStatus system) {
@@ -161,56 +155,15 @@ class _NotificationSettingsPageState extends ConsumerState<NotificationSettingsP
     );
   }
 
-  /// The live activity is on here but the system holds it back: the way to its switch.
-  Widget _liveNote() => NoteCard(
-    tone: NoteTone.warn,
-    icon: AppIcons.notificationsOff,
-    title: _ohos ? appL10n.harmonyLiveBlockedTitle : appL10n.liveBlockedTitle,
-    text: _ohos
-        ? appL10n.harmonyLiveBlockedText
-        : wordsForIos
-        ? appL10n.liveIosBlockedText
-        : appL10n.liveBlockedText,
-    margin: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-    action: TextButton.icon(
-      style: TextButton.styleFrom(
-        foregroundColor: DshColors.of(context).onWarningContainer,
-        visualDensity: VisualDensity.compact,
-        padding: const EdgeInsets.symmetric(horizontal: 0),
-      ),
-      iconAlignment: IconAlignment.end,
-      icon: const Icon(AppIcons.forward, size: 16),
-      onPressed: () => unawaited(_openLive()),
-      label: Text(appL10n.pluginsTurnOn),
-    ),
-  );
-
-  Future<void> _openLive() async {
-    final opened = await ref.read(notifyChannelProvider).openLiveSettings();
-    if (!mounted) return;
-    _readAgainOnHarmony();
-    if (!opened) _settingsFailed();
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final prefs = ref.watch(notifyPrefsProvider);
     final notifier = ref.read(notifyPrefsProvider.notifier);
     final system = ref.watch(notifySystemStatusProvider).value ?? const NotifySystemStatus();
-    // Unknown until the phone answers: no 「不支持」 flashing up meanwhile.
-    final live = ref.watch(liveSystemStatusProvider).value;
     final ohos = ref.watch(operatingSystemProvider) == 'ohos';
-    // HarmonyOS has no live card in this build, only a plain progress notification.
-    // A read that failed says nothing about whether it has one: the switch stays as it is.
-    final liveSupported = ohos ? (live == null || live.readFailed || live.ordinaryFallback) : (live?.supported ?? true);
     final on = prefs.enabled;
     final note = on ? _systemNote(system) : null;
-    final liveBlocked =
-        on &&
-        prefs.live &&
-        live != null &&
-        (ohos ? live.ordinaryFallback && !live.ordinaryAllowed : live.supported && !live.allowed);
 
     return AppPage.list(
       title: l10n.pluginsNotifications,
@@ -260,32 +213,6 @@ class _NotificationSettingsPageState extends ConsumerState<NotificationSettingsP
               subtitle: l10n.pluginsQuestionsDescription,
               value: prefs.question,
               onChanged: on ? (v) => unawaited(notifier.setQuestion(v)) : null,
-            ),
-          ],
-        ),
-        if (liveBlocked) _liveNote(),
-        SettingsSection(
-          title: ohos ? l10n.harmonyLiveTitle : l10n.liveSettingsTitle,
-          footer: Text(
-            ohos
-                ? l10n.harmonyLiveFooter
-                : wordsForIos
-                ? l10n.liveIosFooter
-                : l10n.liveSettingsFooter,
-          ),
-          children: [
-            SettingsSwitchTile(
-              spot: Spots.notifyLive,
-              title: ohos ? l10n.harmonyLiveSwitch : null,
-              subtitle: ohos
-                  ? (liveSupported ? l10n.harmonyLiveSubtitle : l10n.harmonyLiveUnavailable)
-                  : wordsForIos
-                  ? (liveSupported ? l10n.liveIosSubtitle : l10n.liveIosUnsupported)
-                  : liveSupported
-                  ? l10n.liveSettingsSubtitle
-                  : l10n.liveUnsupported,
-              value: prefs.live && liveSupported,
-              onChanged: on && liveSupported ? (v) => unawaited(notifier.setLive(v)) : null,
             ),
           ],
         ),

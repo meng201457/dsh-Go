@@ -34,7 +34,6 @@ String workshopErrorLine(L10n l10n, String code) => switch (code) {
   'workshop_version_withdrawn' || 'workshop_version_rewritten' => l10n.workshopErrorWithdrawn,
   'workshop_min_app' || 'workshop_app_version_unknown' || 'workshop_app_too_old' => l10n.workshopErrorMinApp,
   'workshop_unsupported_kind' => l10n.workshopErrorUnsupported,
-  'workshop_companion_disabled' => l10n.workshopErrorCompanionOff,
   'workshop_upload_disabled' => l10n.workshopErrorUploadOff,
   'workshop_no_space' => l10n.workshopErrorNoSpace,
   'workshop_storage' || 'workshop_cache_storage' || 'workshop_export_exists' => l10n.workshopErrorStorage,
@@ -44,7 +43,9 @@ String workshopErrorLine(L10n l10n, String code) => switch (code) {
   'workshop_readers_busy' => l10n.workshopErrorReadersBusy,
   'workshop_install_record' || 'workshop_install_conflict' => l10n.workshopErrorInstallRecord,
   'workshop_other_origin' => l10n.workshopErrorOtherOrigin,
-  'workshop_account_auth_required' || 'workshop_account_auth_invalid' || 'workshop_profile_required' => l10n.workshopErrorSignIn,
+  'workshop_account_auth_required' ||
+  'workshop_account_auth_invalid' ||
+  'workshop_profile_required' => l10n.workshopErrorSignIn,
   'workshop_consent_required' || 'workshop_confirmation_stale' => l10n.workshopErrorConsent,
   // The getters keep their old names until the sign-in wording is rewritten.
   'workshop_account_origin' => l10n.workshopErrorAccountMismatch,
@@ -59,7 +60,7 @@ String workshopErrorLine(L10n l10n, String code) => switch (code) {
   _ => l10n.workshopErrorWithCode(code.startsWith('workshop_') ? code.substring('workshop_'.length) : code),
 };
 
-final _packCode = RegExp(r'^workshop_(?:companion|pet|theme|png|sheet|pack|zip|archive|moc)_');
+final _packCode = RegExp(r'^workshop_(?:theme|png|pack|zip|archive)_');
 
 /// As [workshopErrorLine] for an exception: a write whose result is unknown
 /// says so, whatever its code, because retrying it could do the thing twice.
@@ -76,10 +77,8 @@ String workshopTitleOf(WorkshopMetadata metadata, String languageCode) {
   return metadata.id;
 }
 
-/// 「像素宠物」 / 「伙伴」; an unknown kind shows as written.
+/// 「主题包」; an unknown kind shows as written.
 String workshopKindText(L10n l10n, String kind) => switch (kind) {
-  'pet' => l10n.workshopKindPet,
-  'companion' => l10n.workshopKindCompanion,
   'theme' => AppLocale.isEnglish ? 'Theme' : '主题包',
   _ => kind,
 };

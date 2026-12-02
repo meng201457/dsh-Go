@@ -7,7 +7,6 @@ import 'package:dsh_app/state/workshop_publish_sources.dart';
 import 'package:dsh_app/state/workshop_publish_state.dart';
 import 'package:dsh_app/workshop/workshop_client.dart';
 import 'package:dsh_app/workshop/workshop_models.dart';
-import 'package:dsh_app/workshop/workshop_preview.dart';
 import 'package:dsh_app/workshop/workshop_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -46,16 +45,28 @@ class _DraftResponseClient extends PublishClient {
   late final WorkshopClient real;
 
   @override
-  Future<WorkshopSubmission> createSubmission(WorkshopMetadata metadata, {required String requestId,
-    required bool rightsConfirmed, required WorkshopCredential credential}) {
+  Future<WorkshopSubmission> createSubmission(
+    WorkshopMetadata metadata, {
+    required String requestId,
+    required bool rightsConfirmed,
+    required WorkshopCredential credential,
+  }) {
     creates.add(PublishCreateCall(metadata, requestId, rightsConfirmed, credential));
-    return real.createSubmission(metadata, requestId: requestId,
-      rightsConfirmed: rightsConfirmed, credential: credential);
+    return real.createSubmission(
+      metadata,
+      requestId: requestId,
+      rightsConfirmed: rightsConfirmed,
+      credential: credential,
+    );
   }
 
   @override
-  Future<WorkshopSubmission> upload(WorkshopSubmission draft, File archive, {
-    required WorkshopCredential credential, void Function(int, int)? onProgress}) {
+  Future<WorkshopSubmission> upload(
+    WorkshopSubmission draft,
+    File archive, {
+    required WorkshopCredential credential,
+    void Function(int, int)? onProgress,
+  }) {
     uploads.add(PublishUploadCall(draft, archive, credential, onProgress));
     return real.upload(draft, archive, credential: credential, onProgress: onProgress);
   }
@@ -95,7 +106,12 @@ void main() {
   for (final whole in [false, true]) {
     test('${whole ? 'container' : 'entry'} corruption needs an explicit scoped offer before local recovery', () async {
       final scope = recoveryScope(), other = recoveryScope(userId: 43);
-      final raw = whole ? '{' : jsonEncode({scope: {'directoryName': '../not-a-private-draft'}, other: null});
+      final raw = whole
+          ? '{'
+          : jsonEncode({
+              scope: {'directoryName': '../not-a-private-draft'},
+              other: null,
+            });
       final platform = recoveryPlatform({recoveryPendingKey: raw});
       final preferences = RecoveryPreferences([]), harness = PublishHarness(preferences: preferences);
       try {
@@ -108,7 +124,10 @@ void main() {
         final error = harness.state.error;
         await harness.controller.requestPendingAbandonment();
         final offer = harness.state.abandonOffer!;
-        expect(offer.range, whole ? WorkshopPendingAbandonRange.allLocalAccounts : WorkshopPendingAbandonRange.currentAccount);
+        expect(
+          offer.range,
+          whole ? WorkshopPendingAbandonRange.allLocalAccounts : WorkshopPendingAbandonRange.currentAccount,
+        );
         expect((offer.worker, offer.account, offer.accountId), (authWorker, authAccount, 42));
         expect(harness.state.error, same(error));
         expect(await platform.raw(recoveryPendingKey), raw);
@@ -126,7 +145,9 @@ void main() {
         expect(await platform.raw(recoveryPendingKey), whole ? null : jsonEncode({other: null}));
         expect(harness.client.creates, isEmpty);
         expect(harness.client.uploads, isEmpty);
-      } finally { await harness.close(); }
+      } finally {
+        await harness.close();
+      }
     });
   }
 
@@ -145,7 +166,9 @@ void main() {
       expect(harness.state.recoveryError, isNull);
       expect(harness.state.abandonOffer!.range, WorkshopPendingAbandonRange.allLocalAccounts);
       expect(await platform.raw(recoveryPendingKey), '{');
-    } finally { await harness.close(); }
+    } finally {
+      await harness.close();
+    }
   });
 
   test('a custom preferences implementation without recovery cannot silently fall back to another store', () async {
@@ -160,7 +183,9 @@ void main() {
       expect(harness.preferences.pending, hasLength(1));
       expect(harness.drafts.probes.single.draft.retained, isTrue);
       expect(harness.client.creates, hasLength(1));
-    } finally { await harness.close(); }
+    } finally {
+      await harness.close();
+    }
   });
 
   test('local abandonment preserves unknown evidence until confirmation and never reruns a remote preflight', () async {
@@ -192,7 +217,9 @@ void main() {
       expect(harness.client.capabilityReads, capabilityReads);
       expect(harness.client.creates, hasLength(1));
       expect(harness.client.uploads, isEmpty);
-    } finally { await harness.close(); }
+    } finally {
+      await harness.close();
+    }
   });
 
   for (final persisted in [false, true]) {
@@ -221,7 +248,9 @@ void main() {
         expect(harness.drafts.probes.single.cleanups, 1);
         expect(harness.client.creates, hasLength(1));
         expect(await preferences.real.pendingSubmission(recoveryScope()), isNull);
-      } finally { await harness.close(); }
+      } finally {
+        await harness.close();
+      }
     });
   }
 
@@ -243,7 +272,9 @@ void main() {
       expect((await preferences.real.pendingSubmission(scope))!.requestId, replacement.requestId);
       expect(harness.drafts.probes.single.draft.retained, isTrue);
       expect(harness.drafts.probes.single.cleanups, 0);
-    } finally { await harness.close(); }
+    } finally {
+      await harness.close();
+    }
   });
 
   test('a normal same-intent retry invalidates an earlier local-abandon confirmation', () async {
@@ -261,7 +292,9 @@ void main() {
       expect(harness.state.hasPending, isTrue);
       expect(harness.client.creates, hasLength(2));
       expect(harness.client.creates.first.requestId, harness.client.creates.last.requestId);
-    } finally { await harness.close(); }
+    } finally {
+      await harness.close();
+    }
   });
 
   test('a held confirmation keeps the owned draft borrowed until the conditional write settles', () async {
@@ -299,45 +332,48 @@ void main() {
   });
 
   for (final changeWorker in [false, true]) {
-    test('a late offer from a previous ${changeWorker ? 'Worker' : 'account'} cannot enter the replacement session', () async {
-      recoveryPlatform();
-      final preferences = RecoveryPreferences([]), harness = PublishHarness(preferences: preferences);
-      final entered = Completer<void>(), release = Completer<void>();
-      Future<void>? settled;
-      try {
-        await _unknownSubmission(harness);
-        final session = harness.state.session;
-        preferences.afterRecoveryRead = () async {
-          entered.complete();
-          await release.future;
-        };
-        final pending = harness.controller.requestPendingAbandonment();
-        settled = authSettled(pending);
-        await authSignal(entered, pending);
-        if (changeWorker) {
-          final next = PublishClient([], worker: Uri.parse('https://other-workshop.example'));
-          preferences.accepted.add(preferences.pair(next.origin, authAccount));
-          harness.chooseClient(next);
-        } else {
-          harness.account.emit(authSignedIn(userId: 43));
+    test(
+      'a late offer from a previous ${changeWorker ? 'Worker' : 'account'} cannot enter the replacement session',
+      () async {
+        recoveryPlatform();
+        final preferences = RecoveryPreferences([]), harness = PublishHarness(preferences: preferences);
+        final entered = Completer<void>(), release = Completer<void>();
+        Future<void>? settled;
+        try {
+          await _unknownSubmission(harness);
+          final session = harness.state.session;
+          preferences.afterRecoveryRead = () async {
+            entered.complete();
+            await release.future;
+          };
+          final pending = harness.controller.requestPendingAbandonment();
+          settled = authSettled(pending);
+          await authSignal(entered, pending);
+          if (changeWorker) {
+            final next = PublishClient([], worker: Uri.parse('https://other-workshop.example'));
+            preferences.accepted.add(preferences.pair(next.origin, authAccount));
+            harness.chooseClient(next);
+          } else {
+            harness.account.emit(authSignedIn(userId: 43));
+          }
+          await authReady(harness.container);
+          expect(harness.state.session, isNot(same(session)));
+          expect(harness.state.waitingForPreviousOperation, isTrue);
+          release.complete();
+          await pending;
+          expect(harness.state.abandonOffer, isNull);
+          expect(harness.state.recoveryError, isNull);
+          expect(harness.state.waitingForPreviousOperation, isFalse);
+          expect(harness.state.pendingChecked, isFalse);
+          expect(await preferences.real.pendingSubmission(recoveryScope()), isNotNull);
+          expect(preferences.abandonments, 0);
+        } finally {
+          if (!release.isCompleted) release.complete();
+          if (settled != null) await settled;
+          await harness.close();
         }
-        await authReady(harness.container);
-        expect(harness.state.session, isNot(same(session)));
-        expect(harness.state.waitingForPreviousOperation, isTrue);
-        release.complete();
-        await pending;
-        expect(harness.state.abandonOffer, isNull);
-        expect(harness.state.recoveryError, isNull);
-        expect(harness.state.waitingForPreviousOperation, isFalse);
-        expect(harness.state.pendingChecked, isFalse);
-        expect(await preferences.real.pendingSubmission(recoveryScope()), isNotNull);
-        expect(preferences.abandonments, 0);
-      } finally {
-        if (!release.isCompleted) release.complete();
-        if (settled != null) await settled;
-        await harness.close();
-      }
-    });
+      },
+    );
   }
 
   test('an old offered token cannot clear a different account after the session changes', () async {
@@ -356,7 +392,9 @@ void main() {
       expect(preferences.abandonments, 0);
       expect(await preferences.real.pendingSubmission(recoveryScope()), isNotNull);
       expect(await preferences.real.pendingSubmission(nextScope), isNotNull);
-    } finally { await harness.close(); }
+    } finally {
+      await harness.close();
+    }
   });
 
   test('an already accepted local clear may settle its old scope but cannot publish into a new session', () async {
@@ -416,48 +454,59 @@ void main() {
       expect(harness.state.cleanupError, isNull);
       expect(harness.drafts.probes.single.cleanups, 2);
       expect(harness.client.creates, hasLength(1));
-    } finally { await harness.close(); }
+    } finally {
+      await harness.close();
+    }
   });
 
-  test('abandonment retains request-id mappings so exact metadata reuses an id but edited content can get a new one', () async {
-    recoveryPlatform();
-    final preferences = RecoveryPreferences([]), harness = PublishHarness(preferences: preferences);
-    try {
-      await _unknownSubmission(harness);
-      final first = harness.client.creates.single;
-      await harness.controller.requestPendingAbandonment();
-      await harness.controller.confirmPendingAbandonment(harness.state.abandonOffer!);
-      expect(harness.controller.setInput(harness.state.input.copyWith(rightsConfirmed: true)), isTrue);
-      await harness.controller.prepare();
-      await harness.controller.submit();
-      expect(harness.client.creates.last.metadata.toJson(), first.metadata.toJson());
-      expect(harness.client.creates.last.requestId, first.requestId);
-      await harness.controller.requestPendingAbandonment();
-      await harness.controller.confirmPendingAbandonment(harness.state.abandonOffer!);
-      expect(harness.controller.setInput(harness.state.input.copyWith(titleZh: '重新整理的小猫', rightsConfirmed: true)), isTrue);
-      await harness.controller.prepare();
-      await harness.controller.submit();
-      expect(harness.client.creates.last.requestId, isNot(first.requestId));
-      expect(harness.client.creates, hasLength(3));
-      expect(harness.state.hasPending, isTrue);
-      expect(harness.state.error, same(_unknown));
-      final edited = harness.client.creates.last;
-      await harness.controller.requestPendingAbandonment();
-      await harness.controller.confirmPendingAbandonment(harness.state.abandonOffer!);
-      expect(harness.controller.setPreview(const WorkshopPreviewInput.petIdle()), isTrue);
-      expect(harness.controller.setInput(harness.state.input.copyWith(rightsConfirmed: true)), isTrue);
-      await harness.controller.prepare();
-      await harness.controller.submit();
-      expect(harness.client.creates.last.metadata.previewSource, 'pet-idle');
-      expect(harness.client.creates.last.metadata.sha256, edited.metadata.sha256);
-      expect(harness.client.creates.last.requestId, isNot(edited.requestId));
-      expect(harness.client.creates, hasLength(4));
-    } finally { await harness.close(); }
-  });
+  test(
+    'abandonment retains request-id mappings so exact metadata reuses an id but edited content can get a new one',
+    () async {
+      recoveryPlatform();
+      final preferences = RecoveryPreferences([]), harness = PublishHarness(preferences: preferences);
+      try {
+        await _unknownSubmission(harness);
+        final first = harness.client.creates.single;
+        await harness.controller.requestPendingAbandonment();
+        await harness.controller.confirmPendingAbandonment(harness.state.abandonOffer!);
+        expect(harness.controller.setInput(harness.state.input.copyWith(rightsConfirmed: true)), isTrue);
+        await harness.controller.prepare();
+        await harness.controller.submit();
+        expect(harness.client.creates.last.metadata.toJson(), first.metadata.toJson());
+        expect(harness.client.creates.last.requestId, first.requestId);
+        await harness.controller.requestPendingAbandonment();
+        await harness.controller.confirmPendingAbandonment(harness.state.abandonOffer!);
+        expect(
+          harness.controller.setInput(harness.state.input.copyWith(titleZh: '重新整理的小猫', rightsConfirmed: true)),
+          isTrue,
+        );
+        await harness.controller.prepare();
+        await harness.controller.submit();
+        expect(harness.client.creates.last.requestId, isNot(first.requestId));
+        expect(harness.client.creates, hasLength(3));
+        expect(harness.state.hasPending, isTrue);
+        expect(harness.state.error, same(_unknown));
+        final edited = harness.client.creates.last;
+        await harness.controller.requestPendingAbandonment();
+        await harness.controller.confirmPendingAbandonment(harness.state.abandonOffer!);
+
+        expect(harness.controller.setInput(harness.state.input.copyWith(rightsConfirmed: true)), isTrue);
+        await harness.controller.prepare();
+        await harness.controller.submit();
+        expect(harness.client.creates.last.metadata.sha256, edited.metadata.sha256);
+        expect(harness.client.creates.last.requestId, isNot(edited.requestId));
+        expect(harness.client.creates, hasLength(4));
+      } finally {
+        await harness.close();
+      }
+    },
+  );
 
   test('a cold restored intent can be knowingly abandoned without a source or any automatic HTTP', () async {
     final scope = recoveryScope(), pending = recoveryPending();
-    recoveryPlatform({recoveryPendingKey: jsonEncode({scope: pending.toJson()})});
+    recoveryPlatform({
+      recoveryPendingKey: jsonEncode({scope: pending.toJson()}),
+    });
     final preferences = RecoveryPreferences([]), harness = PublishHarness(preferences: preferences);
     try {
       await harness.start();
@@ -477,14 +526,18 @@ void main() {
       expect(harness.client.uploads, isEmpty);
       await harness.controller.prepare();
       expect(harness.state.error!.code, 'workshop_source_required');
-    } finally { await harness.close(); }
+    } finally {
+      await harness.close();
+    }
   });
 
   test('a real missing ZIP after a real-client draft response has an explicit local exit without a PUT or remote cancellation', () async {
     final directory = await Directory.systemTemp.createTemp('workshop-pending-recovery-');
     final missing = File('${directory.path}/missing.zip');
     final scope = recoveryScope(), pending = recoveryPending();
-    recoveryPlatform({recoveryPendingKey: jsonEncode({scope: pending.toJson()})});
+    recoveryPlatform({
+      recoveryPendingKey: jsonEncode({scope: pending.toJson()}),
+    });
     final preferences = RecoveryPreferences([]), client = _DraftResponseClient([]);
     final drafts = _MissingArchiveDrafts([], missing);
     final harness = PublishHarness(preferences: preferences, client: client, drafts: drafts);
@@ -519,8 +572,11 @@ void main() {
     }
   });
 
-  for (final status in [WorkshopSubmissionStatus.pending,
-    WorkshopSubmissionStatus.rejected, WorkshopSubmissionStatus.withdrawn]) {
+  for (final status in [
+    WorkshopSubmissionStatus.pending,
+    WorkshopSubmissionStatus.rejected,
+    WorkshopSubmissionStatus.withdrawn,
+  ]) {
     test('a known $status result survives informed repair of its unreadable local journal', () async {
       final platform = recoveryPlatform();
       final preferences = RecoveryPreferences([]), harness = PublishHarness(preferences: preferences);
@@ -584,7 +640,9 @@ void main() {
         }
         expect(harness.client.creates, hasLength(1));
         expect(harness.client.uploads, isEmpty);
-      } finally { await harness.close(); }
+      } finally {
+        await harness.close();
+      }
     });
   }
 
@@ -606,6 +664,8 @@ void main() {
       await harness.controller.retrySubmission();
       expect(harness.state.hasPending, isFalse);
       expect(harness.client.creates, hasLength(1));
-    } finally { await harness.close(); }
+    } finally {
+      await harness.close();
+    }
   });
 }

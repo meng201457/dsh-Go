@@ -10,7 +10,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show FontLoader;
 
 import '../../../l10n/l10n.dart';
-import '../../../pets/pet_name_alias.dart';
+import '../../../packs/pack_archive.dart' show packNameAlias;
 import '../../../themes/theme_library.dart';
 import '../../../themes/theme_pack.dart';
 import '../../../themes/theme_pack_validator.dart';
@@ -376,13 +376,13 @@ class ThemeStudioController extends ChangeNotifier {
   String _fontNameFor(String base, String extension, Uint8List bytes) {
     for (var n = 1; ; n++) {
       final name = n == 1 ? '$base$extension' : '$base-$n$extension';
-      final alias = petNameAlias(name);
-      final picked = assets.keys.where((k) => petNameAlias(k) == alias).firstOrNull;
+      final alias = packNameAlias(name);
+      final picked = assets.keys.where((k) => packNameAlias(k) == alias).firstOrNull;
       if (picked != null) {
         if (listEquals(assets[picked], bytes)) return picked;
         continue;
       }
-      final saved = _onDisk.where((k) => petNameAlias(k) == alias).firstOrNull;
+      final saved = _onDisk.where((k) => packNameAlias(k) == alias).firstOrNull;
       if (saved == null) return name;
       try {
         if (listEquals(File('${_pack.folderPath}/$saved').readAsBytesSync(), bytes)) return saved;

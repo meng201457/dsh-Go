@@ -18,11 +18,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../pets/pet_signals.dart' show petFocusProvider, petPendingProvider;
 import '../update/update_config.dart' show updateRepo;
 import 'draft_store.dart';
 import 'notify_state.dart' show appForegroundProvider, chatOnScreenProvider;
-import 'sessions_state.dart' show currentSessionProvider;
+import 'session_attention_state.dart' show pendingInteractionsProvider;
+import 'sessions_state.dart' show currentSessionProvider, sessionsProvider;
 
 /// The release switch: `--dart-define=DSH_STAR_PROMPT=true` on the public build.
 const starPromptEnabled = bool.fromEnvironment('DSH_STAR_PROMPT');
@@ -344,12 +344,7 @@ final starPromptProvider = NotifierProvider<StarPromptController, StarPromptReco
 /// keyboard, the drawer): the host adds those.
 @immutable
 class StarPromptScene {
-  const StarPromptScene({
-    this.onScreen = true,
-    this.running = false,
-    this.waiting = false,
-    this.composing = false,
-  });
+  const StarPromptScene({this.onScreen = true, this.running = false, this.waiting = false, this.composing = false});
 
   /// The app is in front, the chat is the top route (no page, sheet or
   /// dialog over it), the drawer is closed.
@@ -378,10 +373,15 @@ class StarPromptScene {
 final starPromptSceneProvider = Provider<StarPromptScene>((ref) {
   final session = ref.watch(currentSessionProvider);
   final draft = ref.watch(draftStoreProvider.select((s) => s.drafts[session ?? 'new']));
+  // 瘦身包不带伙伴/桌宠: 一轮在跑 / 在等确认 直接读会话列表与待处理请求，
+  // 不再借桌宠的状态机。
+  final running = ref.watch(
+    sessionsProvider.select((s) => s.value?.any((row) => row.sessionId == session && row.running) ?? false),
+  );
   return StarPromptScene(
     onScreen: ref.watch(appForegroundProvider) && ref.watch(chatOnScreenProvider),
-    running: ref.watch(petFocusProvider)?.running ?? false,
-    waiting: ref.watch(petPendingProvider).isNotEmpty,
+    running: running,
+    waiting: ref.watch(pendingInteractionsProvider).containsKey(session ?? ''),
     composing: draft != null && (draft.text.trimLeft().isNotEmpty || draft.attachments.isNotEmpty),
   );
 });

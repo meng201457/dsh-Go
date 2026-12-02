@@ -8,7 +8,7 @@
 //              outcome (done, waiting on you, failed)       .7–1
 //   sharpness  what kind of thing it is: crisp for the machine's own (code, tools,
 //              switches, the work mode), round for the living and warm (a reply's
-//              words, 伙伴小屋, the tavern's wood)
+//              words, the tavern's wood)
 //   rhythm     what it means
 //              one beat                    acknowledged
 //              weak → strong               landed: done
@@ -129,9 +129,6 @@ enum Haptic {
 
   /// Back to 工作: crisp, like the tools it holds.
   modeWork([Beat.swell(0, 420, .25, .60), Beat(480, .78, .85)]),
-
-  /// Into 伙伴小屋: a heartbeat, lub — dub.
-  modeCompanion([Beat.swell(0, 420, .22, .15), Beat(480, .65, .20), Beat(630, .42, .15)]),
 
   /// Into the tavern: a mug set down on wood, and its small rattle.
   modeTavern([Beat.swell(0, 420, .28, .30), Beat(480, .92, .10), Beat(570, .32, .45), Beat(650, .18, .45)]),

@@ -1,14 +1,11 @@
 import 'dart:async';
 
-import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../notify/chat_alerts.dart';
 import '../notify/answer_native_request.dart';
 import '../notify/notify_channel.dart';
-import '../companion/companion_state.dart';
-import '../pets/pet_signals.dart' show petHearAlert, petOnScreenProvider, petEventBusProvider;
 import 'android_features.dart';
 import 'bots_state.dart';
 import 'chat_state.dart';
@@ -31,7 +28,6 @@ class NotifyPrefs {
     this.failed = true,
     this.approval = true,
     this.question = true,
-    this.live = true,
     this.loaded = false,
   });
 
@@ -48,9 +44,6 @@ class NotifyPrefs {
 
   /// 向你提问.
   final bool question;
-
-  /// 实时活动: the status bar chip / island while DSH works (lib/notify/live_activity.dart).
-  final bool live;
   final bool loaded;
 
   bool allows(AlertKind kind) =>
@@ -62,23 +55,15 @@ class NotifyPrefs {
         AlertKind.question => question,
       };
 
-  NotifyPrefs copyWith({
-    bool? enabled,
-    bool? done,
-    bool? failed,
-    bool? approval,
-    bool? question,
-    bool? live,
-    bool? loaded,
-  }) => NotifyPrefs(
-    enabled: enabled ?? this.enabled,
-    done: done ?? this.done,
-    failed: failed ?? this.failed,
-    approval: approval ?? this.approval,
-    question: question ?? this.question,
-    live: live ?? this.live,
-    loaded: loaded ?? this.loaded,
-  );
+  NotifyPrefs copyWith({bool? enabled, bool? done, bool? failed, bool? approval, bool? question, bool? loaded}) =>
+      NotifyPrefs(
+        enabled: enabled ?? this.enabled,
+        done: done ?? this.done,
+        failed: failed ?? this.failed,
+        approval: approval ?? this.approval,
+        question: question ?? this.question,
+        loaded: loaded ?? this.loaded,
+      );
 }
 
 class NotifyPrefsController extends Notifier<NotifyPrefs> {
@@ -88,7 +73,6 @@ class NotifyPrefsController extends Notifier<NotifyPrefs> {
     failed: 'notify_failed',
     approval: 'notify_approval',
     question: 'notify_question',
-    live: 'notify_live',
   );
 
   late Future<void> _loaded;
@@ -108,7 +92,6 @@ class NotifyPrefsController extends Notifier<NotifyPrefs> {
         failed: prefs.getBool(_keys.failed) ?? true,
         approval: prefs.getBool(_keys.approval) ?? true,
         question: prefs.getBool(_keys.question) ?? true,
-        live: prefs.getBool(_keys.live) ?? true,
         loaded: true,
       );
     } catch (_) {
@@ -134,7 +117,6 @@ class NotifyPrefsController extends Notifier<NotifyPrefs> {
   Future<void> setFailed(bool v) => _save(_keys.failed, v, (s) => s.copyWith(failed: v));
   Future<void> setApproval(bool v) => _save(_keys.approval, v, (s) => s.copyWith(approval: v));
   Future<void> setQuestion(bool v) => _save(_keys.question, v, (s) => s.copyWith(question: v));
-  Future<void> setLive(bool v) => _save(_keys.live, v, (s) => s.copyWith(live: v));
 }
 
 final notifyPrefsProvider = NotifierProvider<NotifyPrefsController, NotifyPrefs>(NotifyPrefsController.new);
@@ -211,23 +193,17 @@ final alertTimingProvider = Provider<({Duration announce, Duration reconcile})>(
   (ref) => (announce: const Duration(milliseconds: 800), reconcile: const Duration(seconds: 3)),
 );
 
-enum AlertDelivery { none, banner, pet, system }
+// 瘦身包不带伙伴/桌宠: the pet's bubble used to take an alert instead of the banner.
+enum AlertDelivery { none, banner, system }
 
-/// System notification in the background, a banner in the foreground — or
-/// the pet's bubble when it is on screen ([petOnScreen]: one reminder, not
-/// two) — and nothing for the conversation already on screen.
-AlertDelivery deliveryFor(
-  ChatAlert alert, {
-  required NotifyPrefs prefs,
-  required bool foreground,
-  ChatTarget? viewed,
-  bool petOnScreen = false,
-}) {
+/// System notification in the background, a banner in the foreground, and
+/// nothing for the conversation already on screen.
+AlertDelivery deliveryFor(ChatAlert alert, {required NotifyPrefs prefs, required bool foreground, ChatTarget? viewed}) {
   if (!prefs.allows(alert.kind)) return AlertDelivery.none;
   // A lifecycle listener may still see the last foreground viewed target.
   if (!foreground) return AlertDelivery.system;
   if (isViewedChat(viewed, alert.host, alert.sessionId)) return AlertDelivery.none;
-  return petOnScreen ? AlertDelivery.pet : AlertDelivery.banner;
+  return AlertDelivery.banner;
 }
 
 /// Whether [host]'s [sessionId] is the conversation being looked at ([viewedChatProvider]). Its
@@ -248,7 +224,7 @@ NotifyPost postFor(ChatAlert alert) => NotifyPost(
   eventId: alert.eventId,
   canApprove: alert.canApprove,
   fullText: alert.fullText,
-  requestToken: alert.petToken,
+  requestToken: alert.requestToken,
 );
 
 /// Watches the on-device engine and the active remote host for alerts, posts
@@ -370,10 +346,10 @@ class ChatAlertsController extends Notifier<ChatAlert?> {
         identical(_lifetime, lifetime) &&
         identical(_trackers[action.host]?.$1.client, attached.$1.client) &&
         identical(_trackers[action.host]?.$2, attached.$2) &&
-        attached.$2.petRequestMatches(action.eventId, sessionId, token);
+        attached.$2.requestMatches(action.eventId, sessionId, token);
     if (!current()) return NotifyActionResult.gone;
     if (generation == null) return NotifyActionResult.failed;
-    // Notification previews deliberately allow more than the floating pet can show.
+    // Notification previews deliberately show more than one line.
     // The displayed session is the root; the original request can belong to a subagent.
     final request = attached.$2.approvalFor(action.eventId);
     if (request == null) return NotifyActionResult.gone;
@@ -383,71 +359,6 @@ class ChatAlertsController extends Notifier<ChatAlert?> {
         generation: generation,
         eventId: request.eventId,
         outcome: {'kind': 'result', 'value': action.decision.wire},
-        current: current,
-      );
-      return sent ? NotifyActionResult.handled : NotifyActionResult.gone;
-    } catch (_) {
-      return NotifyActionResult.failed;
-    }
-  }
-
-  /// Answers a request from the floating pet's bubble, the way the
-  /// notification's buttons do: an approval only if the bubble showed all of
-  /// it ([HostAlertTracker.petApprovalFor]) and only allow once / reject; a
-  /// question only with one of its own choices ([petChoices]).
-  Future<NotifyActionResult> answerFromPet(
-    HostRef host,
-    String eventId, {
-    required String sessionId,
-    required int token,
-    ApprovalDecision? decision,
-    String? choice,
-  }) async {
-    final attached = _trackers[host];
-    if (attached == null || !attached.$2.source.connected) return NotifyActionResult.failed;
-    final generation = attached.$1.client.mux.generation;
-    final lifetime = _lifetime;
-    bool current() =>
-        ref.mounted &&
-        identical(_lifetime, lifetime) &&
-        identical(_trackers[host]?.$2, attached.$2) &&
-        attached.$2.petRequestMatches(eventId, sessionId, token);
-    if (!current()) return NotifyActionResult.gone;
-    if (generation == null) return NotifyActionResult.failed;
-    try {
-      if (decision != null) {
-        if (decision != ApprovalDecision.allowOnce && decision != ApprovalDecision.reject) {
-          return NotifyActionResult.failed;
-        }
-        final request = attached.$2.petApprovalFor(eventId);
-        if (request == null) {
-          return attached.$2.approvalFor(eventId) == null ? NotifyActionResult.gone : NotifyActionResult.failed;
-        }
-        final sent = await answerNativeRequest(
-          client: attached.$1.client,
-          generation: generation,
-          eventId: request.eventId,
-          outcome: {'kind': 'result', 'value': decision.wire},
-          current: current,
-        );
-        return sent ? NotifyActionResult.handled : NotifyActionResult.gone;
-      }
-      final request = attached.$2.questionFor(eventId);
-      if (request == null) return NotifyActionResult.gone;
-      final choices = petChoices(request);
-      if (choice == null || choices == null || !choices.contains(choice)) return NotifyActionResult.failed;
-      final sent = await answerNativeRequest(
-        client: attached.$1.client,
-        generation: generation,
-        eventId: request.eventId,
-        outcome: {
-          'kind': 'result',
-          'value': {
-            'answers': [
-              QuestionAnswer(request.questions.single.id, selected: [choice]).toJson(),
-            ],
-          },
-        },
         current: current,
       );
       return sent ? NotifyActionResult.handled : NotifyActionResult.gone;
@@ -471,15 +382,6 @@ class ChatAlertsController extends Notifier<ChatAlert?> {
   void _attach(HostRef host, HostConnection? connection) {
     final current = _trackers[host];
     if (current != null && identical(current.$1, connection)) return;
-    if (current != null &&
-        connection != null &&
-        identical(current.$1.client, connection.client) &&
-        current.$2.updateCompanionConnection(previous: current.$1, next: connection)) {
-      // A name/cwd refresh wraps the same live client. Keep its pending scopes
-      // and alert history; future metadata uses the new wrapper.
-      _trackers[host] = (connection, current.$2);
-      return;
-    }
     if (current != null) {
       _trackers.remove(host);
       unawaited(current.$2.dispose());
@@ -508,11 +410,6 @@ class ChatAlertsController extends Notifier<ChatAlert?> {
       onReannounce: (alert) {
         if (attached()) _onReannounce(alert);
       },
-      companionConnection: connection,
-      isCompanionAttached: attached,
-      onCompanionSignal: (delivery) {
-        if (attached()) scope.read(petEventBusProvider).companionSignal(delivery);
-      },
       skipApproval: (sessionId) =>
           attached() && scope.exists(chatProvider(sessionId)) && scope.read(chatProvider(sessionId)).autoApprove,
       announceDelay: timing.announce,
@@ -527,13 +424,12 @@ class ChatAlertsController extends Notifier<ChatAlert?> {
     if (ref.read(operatingSystemProvider) != 'ohos') return;
     if (ref.read(dsBotSessionFilterProvider)(alert.host, alert.sessionId)) return;
     // HostReady invalidates old action tokens even when the same event is redelivered.
-    // Refresh only a system notification; do not replay banners or pet activity.
+    // Refresh only a system notification; do not replay banners.
     if (deliveryFor(
           alert,
           prefs: ref.read(notifyPrefsProvider),
           foreground: ref.read(appForegroundProvider),
           viewed: ref.read(viewedChatProvider),
-          petOnScreen: ref.read(petOnScreenProvider),
         ) ==
         AlertDelivery.system) {
       unawaited(_channel.show(postFor(alert)));
@@ -545,27 +441,12 @@ class ChatAlertsController extends Notifier<ChatAlert?> {
   void _deliver(ChatAlert alert) {
     // DS Bot's own conversations: it sends its own notifications.
     if (ref.read(dsBotSessionFilterProvider)(alert.host, alert.sessionId)) return;
-    // The companion's reply is on her page; it isn't a finished task. A request
-    // that really waits on the person (an older host's preset has tools) still
-    // goes through.
-    if (!alert.kind.attention && ref.read(companionSessionFilterProvider)(alert.host, alert.sessionId)) return;
     final prefs = ref.read(notifyPrefsProvider);
     final foreground = ref.read(appForegroundProvider);
-    final delivery = deliveryFor(
-      alert,
-      prefs: prefs,
-      foreground: foreground,
-      viewed: ref.read(viewedChatProvider),
-      petOnScreen: ref.read(petOnScreenProvider),
-    );
-    // The pet hears every alert (it moves for the one on screen too); it
-    // speaks up for those that would have reached the person.
-    petHearAlert(ref, alert, bubble: delivery == AlertDelivery.pet || delivery == AlertDelivery.system);
+    final delivery = deliveryFor(alert, prefs: prefs, foreground: foreground, viewed: ref.read(viewedChatProvider));
     switch (delivery) {
       case AlertDelivery.none:
         return;
-      case AlertDelivery.pet:
-        alert.kind.feel();
       case AlertDelivery.banner:
         _banner = alert;
         alert.kind.feel();

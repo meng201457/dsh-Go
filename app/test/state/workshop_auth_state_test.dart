@@ -13,7 +13,10 @@ void main() {
   test('cold disclosure storage cannot authorize before its result arrives', () async {
     final preferences = AuthPreferences();
     final entered = Completer<void>(), release = Completer<bool>();
-    preferences.readDisclosure = (worker, account) { entered.complete(); return release.future; };
+    preferences.readDisclosure = (worker, account) {
+      entered.complete();
+      return release.future;
+    };
     final harness = AuthHarness(preferences: preferences);
     final ready = authReady(harness.container);
     final readySettled = authSettled(ready);
@@ -48,7 +51,9 @@ void main() {
         expect(harness.state.disclosure, isNull);
         expect(harness.state.canSubmit('pet'), isFalse);
         await expectLater(harness.controller.authorize(), authError('workshop_account_auth_required'));
-      } finally { harness.dispose(); }
+      } finally {
+        harness.dispose();
+      }
     });
   }
 
@@ -72,7 +77,9 @@ void main() {
       expect(authorization.requestScope, isNot(contains('TEST_ONLY_KEY_A')));
       expect(authorization.credential.toString(), 'WorkshopCredential(redacted)');
       expect(harness.preferences.accepted, {harness.preferences.pair(authWorker, authAccount)});
-    } finally { harness.dispose(); }
+    } finally {
+      harness.dispose();
+    }
   });
 
   test('failed durable confirmation remains explicit in-memory consent and a retry can persist it', () async {
@@ -113,7 +120,9 @@ void main() {
       expect(harness.state.canAuthenticate, isFalse);
       await expectLater(harness.controller.authorize(), authError('workshop_account_origin'));
       expect(harness.preferences.writes, 0);
-    } finally { harness.dispose(); }
+    } finally {
+      harness.dispose();
+    }
   });
 
   test('capability switches limit submission without inventing a signed-out state', () async {
@@ -131,13 +140,18 @@ void main() {
       expect(harness.state.canSubmit('pet'), isTrue);
       expect(harness.state.canSubmit('companion'), isFalse);
       expect(harness.state.canSubmit('future-kind'), isFalse);
-    } finally { harness.dispose(); }
+    } finally {
+      harness.dispose();
+    }
   });
 
   test('first profile arrival retains the credential session and supplies the public scope', () async {
     const credentials = WorkshopAccountCredential('TEST_ONLY_KEY_A');
     final preferences = AuthPreferences()..accepted.add(jsonEncode([authWorker.toString(), authAccount.toString()]));
-    final harness = AuthHarness(preferences: preferences, initial: authSignedIn(credential: credentials, userId: null));
+    final harness = AuthHarness(
+      preferences: preferences,
+      initial: authSignedIn(credential: credentials, userId: null),
+    );
     try {
       await authReady(harness.container);
       final session = harness.state.session;
@@ -148,9 +162,14 @@ void main() {
       await authReady(harness.container);
       expect(harness.state.session, same(session));
       expect(harness.state.canSubmit('pet'), isTrue);
-      expect(jsonDecode((await harness.controller.authorize()).requestScope!),
-        [authWorker.toString(), authAccount.toString(), 42]);
-    } finally { harness.dispose(); }
+      expect(jsonDecode((await harness.controller.authorize()).requestScope!), [
+        authWorker.toString(),
+        authAccount.toString(),
+        42,
+      ]);
+    } finally {
+      harness.dispose();
+    }
   });
 
   test('a changed known account id invalidates its old disclosure object', () async {
@@ -172,7 +191,9 @@ void main() {
       expect(harness.state.error!.code, 'workshop_confirmation_stale');
       expect(harness.preferences.writes, 0);
       expect(harness.state.disclosureAccepted, isFalse);
-    } finally { harness.dispose(); }
+    } finally {
+      harness.dispose();
+    }
   });
 
   test('key rotation cancels an old authorization even before the new state is read', () async {
@@ -185,7 +206,10 @@ void main() {
       final oldOffer = harness.state.disclosure!, oldSession = harness.state.session;
       var reads = 0;
       harness.preferences.readDisclosure = (worker, account) async {
-        if (reads++ == 0) { entered.complete(); return release.future; }
+        if (reads++ == 0) {
+          entered.complete();
+          return release.future;
+        }
         return false;
       };
       refreshing = harness.controller.refresh();
@@ -193,8 +217,7 @@ void main() {
       await authSignal(entered, refreshing);
       authorization = harness.controller.authorize();
       final authorizationSettled = authSettled(authorization);
-      harness.account.emit(authSignedIn(credential:
-        const WorkshopAccountCredential('TEST_ONLY_KEY_B')));
+      harness.account.emit(authSignedIn(credential: const WorkshopAccountCredential('TEST_ONLY_KEY_B')));
       release.complete(false);
       await expectLater(authorization, authError('workshop_cancelled'));
       await refreshing;
@@ -217,7 +240,10 @@ void main() {
     final harness = AuthHarness();
     final entered = Completer<void>(), release = Completer<WorkshopCapabilities>();
     final next = AuthClient(worker: Uri.parse('https://new-workshop.example'));
-    next.readCapabilities = () { entered.complete(); return release.future; };
+    next.readCapabilities = () {
+      entered.complete();
+      return release.future;
+    };
     Future<WorkshopAccessState>? ready;
     try {
       await authReady(harness.container);
@@ -256,16 +282,20 @@ void main() {
       await harness.controller.refresh();
       expect(harness.state.signInAvailable, isTrue);
       expect(harness.state.session, same(session));
-    } finally { harness.dispose(); }
+    } finally {
+      harness.dispose();
+    }
   });
 
   test('explicit refresh retries a failed client dependency with the replacement context', () async {
     var attempts = 0;
-    final harness = AuthHarness(loadClient: (client) async {
-      attempts++;
-      if (attempts == 1) throw const WorkshopException('workshop_storage');
-      return client;
-    });
+    final harness = AuthHarness(
+      loadClient: (client) async {
+        attempts++;
+        if (attempts == 1) throw const WorkshopException('workshop_storage');
+        return client;
+      },
+    );
     try {
       await authReady(harness.container);
       expect(harness.state.error!.code, 'workshop_storage');
@@ -276,7 +306,9 @@ void main() {
       expect(harness.state.error, isNull);
       expect(harness.state.disclosure!.worker, authWorker);
       expect(harness.state.loading, isFalse);
-    } finally { harness.dispose(); }
+    } finally {
+      harness.dispose();
+    }
   });
 
   test('a newer capability refresh invalidates an authorization waiting on the older load', () async {
@@ -289,7 +321,10 @@ void main() {
       await authReady(harness.container);
       var reads = 0;
       harness.client.readCapabilities = () async {
-        if (reads++ == 0) { entered.complete(); return release.future; }
+        if (reads++ == 0) {
+          entered.complete();
+          return release.future;
+        }
         return WorkshopCapabilities.fromJson(workshopCaps(companion: false));
       };
       oldRefresh = harness.controller.refresh();
@@ -298,11 +333,9 @@ void main() {
       authorization = harness.controller.authorize();
       final authorizationSettled = authSettled(authorization);
       await harness.controller.refresh();
-      expect(harness.state.companionEnabled, isFalse);
       release.complete(WorkshopCapabilities.fromJson(workshopCaps()));
       await oldRefresh;
       await expectLater(authorization, authError('workshop_cancelled'));
-      expect(harness.state.companionEnabled, isFalse);
       await authorizationSettled;
       await refreshSettled;
     } finally {

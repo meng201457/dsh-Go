@@ -7,19 +7,14 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dsh_app/links/launcher_entries.dart';
-import 'package:dsh_app/pets/pet_signals.dart';
 import 'package:dsh_app/runtime/runtime_bridge.dart';
 import 'package:dsh_app/runtime/runtime_state.dart';
 import 'package:dsh_app/state/chat_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
-import 'package:dsh_app/state/hosts_state.dart';
 import 'package:dsh_app/state/provider_keys.dart';
-import 'package:dsh_app/state/sessions_state.dart';
 import 'package:dsh_app/state/settings_state.dart';
-import 'package:dsh_app/ui/shell/system_entry_host.dart';
 import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -259,12 +254,6 @@ Future<void> _waitFor(bool Function() ready) async {
   }
   expect(ready(), isTrue, reason: 'Probe setup did not reach the expected provider state');
 }
-
-RpcOk _sessions(String id, bool running) => RpcOk({
-  'items': [
-    {'sessionId': id, 'running': running, 'updatedAt': 1792700000000, 'blank': false, 'agentAvailable': true},
-  ],
-});
 
 class _Loopback {
   _Loopback(this.server) {
@@ -612,93 +601,6 @@ void main() {
     trace('C7-late-connector', {'oldClosed': a.wire.closed, 'oldWatched': a.watched, 'active': b.wire.name});
   });
 
-  test('P12 C8 old PetRuns list completion cannot overwrite replacement client runs', () async {
-    final h = _LocalHarness();
-    addTearDown(h.close);
-    h.c.listen(petRunsProvider, (_, _) {});
-    await _waitFor(() => h.connects.isNotEmpty);
-    final a = h.complete('A');
-    await _waitFor(() => a.hosts.hasListener);
-    a.hosts.add(const HostReadyEvent('A', '/home/a'));
-    await _waitFor(() => a.wire.lists.isNotEmpty);
-    h.runtime.replace('B');
-    await _waitFor(() => h.connects.length == 2);
-    final b = h.complete('B');
-    await _waitFor(() => b.hosts.hasListener);
-    b.hosts.add(const HostReadyEvent('B', '/home/b'));
-    await _waitFor(() => b.wire.lists.isNotEmpty);
-    b.wire.lists.single.complete(_sessions('B-session', true));
-    await _waitFor(() => h.c.read(petRunsProvider).isNotEmpty);
-    a.wire.lists.single.complete(_sessions('A-session', true));
-    await flush();
-    final runs = h.c.read(petRunsProvider).map((r) => r.sessionId).toList();
-    expect(runs, ['B-session']);
-    trace('C8-PetRuns-late-old-list', {'runs': runs, 'oldClosed': a.wire.closed});
-  });
-
-  testWidgets('P12 C9 actual launcher channel selects session without reconnecting same host', (tester) async {
-    const channel = MethodChannel('dsh/shortcuts');
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (_) async => true);
-    final h = _LocalHarness();
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: h.c,
-        child: const MaterialApp(home: Scaffold(body: SystemEntryHost())),
-      ),
-    );
-    await tester.pump();
-    final a = h.complete('A');
-    await tester.pump();
-    await tester.pump();
-    final original = h.chat;
-    Future<void> entry(String sessionId) async {
-      await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
-        channel.name,
-        const StandardMethodCodec().encodeMethodCall(
-          MethodCall('entry', {'kind': 'chat', 'sessionId': sessionId, 'host': HostRef.local.encode()}),
-        ),
-        (_) {},
-      );
-      await tester.pump();
-      await tester.pump();
-    }
-
-    await entry('pet-session');
-    expect(h.c.read(activeHostProvider), HostRef.local);
-    expect(h.c.read(currentSessionProvider), 'pet-session');
-    expect(h.connects.map((e) => e.$1), ['A']);
-    expect(h.chat, same(original));
-    expect(h.runtime.starts, 0);
-    h.runtime.replace('B');
-    await tester.pump();
-    final b = h.complete('B');
-    await tester.pump();
-    await tester.pump();
-    h.c.listen(chatProvider('pet-session'), (_, _) {});
-    await entry('pet-session');
-    b.running('pet-session');
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 60));
-    final cancel = h.c.read(chatProvider('pet-session').notifier).cancel();
-    expect(b.wire.cancels, hasLength(1));
-    expect(a.wire.calls, isEmpty);
-    b.wire.cancels.single.complete(const RpcOk(null));
-    await tester.pump();
-    await cancel;
-    expect(b.wire.calls.single['args'], {
-      'request': {'sessionId': 'pet-session'},
-    });
-    trace('C9-native-entry-real-local-real-chat', {
-      'tokens': h.connects.map((e) => e.$1).toList(),
-      'runtimeStartCalls': h.runtime.starts,
-      'selected': h.c.read(currentSessionProvider),
-      'callsB': b.wire.calls,
-    });
-    await tester.pumpWidget(const SizedBox.shrink());
-    await h.close();
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null);
-  });
-
   testWidgets('P12 B5 real HTTP in-flight failure after graceful close pollutes new stop', (tester) async {
     // Keep real loopback I/O, but drive provider updates and the chat's 32 ms
     // publication timer with the test clock rather than a wall-clock sleep.
@@ -807,32 +709,5 @@ void main() {
         reason: 'A stale post-close continuation still must not pollute the new client state',
       );
     }, _RealHttp());
-  });
-
-  test('P12 B7 same-client late PetRuns list must not resurrect a stopped run', () async {
-    final h = _LocalHarness();
-    addTearDown(h.close);
-    h.c.listen(petRunsProvider, (_, _) {});
-    await _waitFor(() => h.connects.isNotEmpty);
-    final a = h.complete('A');
-    await _waitFor(() => a.hosts.hasListener);
-    a.hosts.add(const HostReadyEvent('A-first', '/home/a'));
-    await _waitFor(() => a.wire.lists.length == 1);
-    a.wire.lists.first.complete(_sessions('S', true));
-    await _waitFor(() => h.c.read(petRunsProvider).isNotEmpty);
-    a.hosts.add(const HostReadyEvent('A-reconnected', '/home/a'));
-    await _waitFor(() => a.wire.lists.length == 2);
-    // Valid network ordering: the unary list snapshot was taken while S
-    // ran, then a later status edge arrived before that delayed response.
-    a.hosts.add(const SessionStatusEvent('S', false));
-    await _waitFor(() => h.c.read(petRunsProvider).isEmpty);
-    a.wire.lists.last.complete(_sessions('S', true));
-    await flush();
-    final runs = h.c.read(petRunsProvider).map((r) => r.sessionId).toList();
-    trace('B7-PetRuns-same-client-list-status-race', {
-      'runsAfterStopAndLateList': runs,
-      'listCalls': a.wire.lists.length,
-    });
-    expect(runs, isEmpty, reason: 'A list cut before a newer stop edge must not revive its stale running bit');
   });
 }

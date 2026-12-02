@@ -1,4 +1,4 @@
-// 投稿: send one of your own pixel pets, or the companion you have now, to
+// 投稿: send one of your own theme packs to
 // the workshop for review (docs/design/workshop-app.md「投稿与凭据」).
 //
 // A form page (docs/design/page-design.md §1 D) that is a different step
@@ -222,9 +222,6 @@ class _WorkshopPublishPageState extends ConsumerState<WorkshopPublishPage> {
       return;
     }
     final takesPreview = workshopTakesPreview(ref.read(workshopAccessProvider), source.kind);
-    if (source.kind == 'pet' && takesPreview) {
-      workshopPublishSetPreview(context, ref, const WorkshopPreviewInput.petIdle());
-    }
     setState(() {
       _seed = _carry?.kind == source.kind ? _carry!.input : null;
       _carry = null;
@@ -241,15 +238,13 @@ class _WorkshopPublishPageState extends ConsumerState<WorkshopPublishPage> {
     final publish = ref.read(workshopPublishProvider);
     final source = publish.source;
     WorkshopCover? cover;
-    if (bytes != null && source?.kind == 'pet') {
-      // The Worker derives the actual upload from the pack, not this thumbnail.
-      cover = (input: const WorkshopPreviewInput.petIdle(), bytes: bytes);
-    } else if (bytes != null && source != null && source.preview == null && !publish.working &&
+    if (bytes != null &&
+        source != null &&
+        source.preview == null &&
+        !publish.working &&
         workshopTakesPreview(ref.read(workshopAccessProvider), source.kind)) {
       try {
-        final input = source.kind == 'theme'
-            ? WorkshopPreviewInput.themePng(bytes)
-            : WorkshopPreviewInput.companionPng(bytes);
+        final input = WorkshopPreviewInput.themePng(bytes);
         if (ref.read(workshopPublishProvider.notifier).setPreview(input)) cover = (input: input, bytes: bytes);
       } on WorkshopException {
         // A generated image can fail the same checks as a picked cover.
@@ -371,7 +366,9 @@ class _WorkshopPublishPageState extends ConsumerState<WorkshopPublishPage> {
     switch (_stepOf(access, publish)) {
       case _Step.loading:
         return WorkshopPublishFrame(
-          children: [_Waiting(caption: publish.waitingForPreviousOperation ? l10n.workshopPublishWaitingPrevious : null)],
+          children: [
+            _Waiting(caption: publish.waitingForPreviousOperation ? l10n.workshopPublishWaitingPrevious : null),
+          ],
         );
       case _Step.unreachable:
         final code = access.error!.code;
@@ -434,7 +431,12 @@ class _WorkshopPublishPageState extends ConsumerState<WorkshopPublishPage> {
           below: WorkshopPublishLetGo(publish: publish, onLetGo: () => unawaited(_letGo()), centered: true),
         );
       case _Step.sending:
-        return WorkshopPublishFrame(children: [...notes, _Sending(publish: publish)]);
+        return WorkshopPublishFrame(
+          children: [
+            ...notes,
+            _Sending(publish: publish),
+          ],
+        );
       case _Step.result:
         return _Result(
           publish: publish,
@@ -595,11 +597,7 @@ class _Summary extends StatelessWidget {
           leading: WorkshopAvatar(metadata),
           leadingWidth: 40,
           title: workshopTitleOf(metadata, Localizations.localeOf(context).languageCode),
-          subtitle: [
-            workshopKindText(l10n, metadata.kind),
-            metadata.version,
-            formatBytes(metadata.size),
-          ].join(' · '),
+          subtitle: [workshopKindText(l10n, metadata.kind), metadata.version, formatBytes(metadata.size)].join(' · '),
         ),
       ],
     );
@@ -697,7 +695,8 @@ class _Result extends StatelessWidget {
     final result = publish.result!;
     final busy = publish.working;
     final failure = workshopPublishFailure(publish);
-    final again = result.status == WorkshopSubmissionStatus.rejected || result.status == WorkshopSubmissionStatus.withdrawn;
+    final again =
+        result.status == WorkshopSubmissionStatus.rejected || result.status == WorkshopSubmissionStatus.withdrawn;
     final reason = result.status == WorkshopSubmissionStatus.rejected ? result.reviewReason : result.withdrawalReason;
     final (icon, title) = switch (result.status) {
       WorkshopSubmissionStatus.approved => (AppIcons.verified, l10n.workshopPublishApprovedTitle),

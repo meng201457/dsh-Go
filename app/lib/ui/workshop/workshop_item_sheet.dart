@@ -30,7 +30,11 @@ import 'workshop_text.dart';
 import 'workshop_widgets.dart';
 
 /// Opens [item]'s detail. [onReport] shows 举报 in the title row.
-Future<void> showWorkshopItemSheet(BuildContext context, WorkshopItemState item, {ValueChanged<WorkshopEntry>? onReport}) {
+Future<void> showWorkshopItemSheet(
+  BuildContext context,
+  WorkshopItemState item, {
+  ValueChanged<WorkshopEntry>? onReport,
+}) {
   return showAppSheet<void>(
     context,
     heightFactor: 0.82,
@@ -118,13 +122,7 @@ class _WorkshopItemSheetState extends ConsumerState<WorkshopItemSheet> {
       case WorkshopInstallPhase.succeeded:
         showBriefNotice(
           context,
-          now.refreshError != null
-              ? l10n.workshopInstallDoneRefreshIssue
-              : switch (now.entry?.metadata.kind) {
-                  'pet' => l10n.workshopInstallDonePet,
-                  'companion' => l10n.workshopInstallDoneCompanion,
-                  _ => l10n.workshopInstallDone,
-                },
+          now.refreshError != null ? l10n.workshopInstallDoneRefreshIssue : l10n.workshopInstallDone,
         );
       case WorkshopInstallPhase.cancelled:
         showBriefNotice(context, l10n.workshopInstallCancelled);

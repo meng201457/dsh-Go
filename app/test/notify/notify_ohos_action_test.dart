@@ -1,7 +1,5 @@
 import 'dart:async';
 
-import 'package:dsh_app/pets/pet_mood.dart';
-import 'package:dsh_app/pets/pet_signals.dart';
 import 'package:dsh_app/state/android_features.dart';
 import 'package:dsh_app/state/bots_state.dart';
 import 'package:dsh_app/state/connection_state.dart';
@@ -171,8 +169,6 @@ void main() {
     late FakeNotifyChannel channel;
     late ProviderContainer container;
     late StreamSubscription<HostEvent> hostEvents;
-    late StreamSubscription<PetEvent> petEvents;
-    late List<PetEvent> events;
     var filtered = false, disposed = false;
 
     setUp(() async {
@@ -187,7 +183,7 @@ void main() {
       host.handlers[r'$events/result'] = (_) => {'ok': true};
       source = FakeAlertSource()
         ..sessions = [session('root'), session('child', parent: 'root')]
-        // Longer than the pet's full-action limit, but valid for the original notification preview.
+        // Longer than a one-line preview, but valid for the original notification preview.
         ..approvalCalls['c1'] = ToolCallPart(
           id: 'c1',
           name: 'write',
@@ -210,13 +206,10 @@ void main() {
       );
       container.listen(chatAlertsProvider, (_, _) {});
       container.read(appForegroundProvider.notifier).set(false);
-      events = [];
-      petEvents = container.read(petEventBusProvider).events.listen(events.add);
       await settle();
     });
     tearDown(() async {
       if (!disposed) container.dispose();
-      await petEvents.cancel();
       await hostEvents.cancel();
       await channel.actionController.close();
       await channel.tapController.close();
@@ -245,12 +238,11 @@ void main() {
     Future<NotifyActionResult> answer(NotifyAction action) =>
         container.read(chatAlertsProvider.notifier).respondAction(action);
 
-    test('display-root scope approves original child request without imposing pet-only limits', () async {
+    test('display-root scope approves the original child request', () async {
       final post = await announce();
       expect(post.sessionId, 'root');
       expect(post.canApprove, isTrue);
       expect(post.requestToken, isPositive);
-      expect(petApprovalText(_request, source.approvalCalls['c1']), isNull);
       final generation = client.mux.generation!;
       expect(await answer(_action(post)), NotifyActionResult.handled);
       expect(calls(), [
@@ -271,11 +263,9 @@ void main() {
 
     test('HostReady refreshes only the system notification with a new token', () async {
       final post = await announce();
-      final petCount = events.length;
       await reconnect();
       expect(channel.shown, hasLength(2));
       expect(channel.shown.last.requestToken, isNot(post.requestToken));
-      expect(events, hasLength(petCount));
       expect(container.read(chatAlertsProvider), isNull);
       expect(await answer(_action(post)), NotifyActionResult.gone);
       expect(calls(), isEmpty);
@@ -283,9 +273,8 @@ void main() {
       expect(calls(), hasLength(1));
     });
 
-    test('reannouncement preserves DS Bot filter and never creates foreground banners or pet repeats', () async {
+    test('reannouncement preserves the DS Bot filter and never creates foreground banners', () async {
       await announce();
-      final petCount = events.length;
       filtered = true;
       source.emit(const HostReadyEvent('filtered', '/root'));
       await announce();
@@ -295,7 +284,6 @@ void main() {
       source.emit(const HostReadyEvent('foreground', '/root'));
       await announce();
       expect(channel.shown, hasLength(1));
-      expect(events, hasLength(petCount));
       expect(container.read(chatAlertsProvider), isNull);
     });
 

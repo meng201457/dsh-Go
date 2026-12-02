@@ -1,12 +1,11 @@
 // Strict validation for theme pack archives (theme.json + optional PNGs/fonts).
 // Shares the ZIP structure, Unicode alias, strict UTF-8 JSON and PNG integrity
-// gates with pet_pack_validator.dart and the Workshop Worker.
+// gates with packs/pack_archive.dart and the Workshop Worker.
 
 import 'dart:convert';
 import 'dart:typed_data';
 
-import '../pets/pet_name_alias.dart';
-import '../pets/pet_pack_validator.dart';
+import '../packs/pack_archive.dart';
 import '../workshop/workshop_models.dart' show workshopLicenses;
 import 'theme_pack.dart';
 
@@ -108,16 +107,16 @@ class ThemePackValidator {
   ThemePackValidator._();
 
   static ValidatedThemePack validateArchive(Uint8List bytes, {bool market = false}) {
-    final PetArchive archive;
+    final PackArchive archive;
     try {
-      archive = PetArchive.read(bytes);
-    } on PetValidationException catch (error) {
+      archive = PackArchive.read(bytes);
+    } on PackValidationException catch (error) {
       throw ThemeValidationException(error.code, error.path);
     }
     return validateThemeArchive(archive, market: market);
   }
 
-  static ValidatedThemePack validateThemeArchive(PetArchive archive, {bool market = false}) {
+  static ValidatedThemePack validateThemeArchive(PackArchive archive, {bool market = false}) {
     final candidates = archive.manifestPaths('theme.json');
     _need(candidates.length == 1, 'archive-theme-count');
     final manifestPath = candidates.single;
@@ -125,8 +124,8 @@ class ThemePackValidator {
 
     final Object? decoded;
     try {
-      decoded = decodePetJson(archive.readFile(manifestPath, maxBytes: themeJsonCap));
-    } on PetValidationException catch (error) {
+      decoded = decodePackJson(archive.readFile(manifestPath, maxBytes: themeJsonCap));
+    } on PackValidationException catch (error) {
       throw ThemeValidationException(error.code, error.path);
     }
     _need(decoded is Map<String, Object?>, 'theme-json-object');
@@ -142,7 +141,7 @@ class ThemePackValidator {
     final referenced = <String>{...pack.referencedImages, ...pack.referencedFonts};
     final aliases = <String>{};
     for (final asset in referenced) {
-      final alias = petNameAlias(asset);
+      final alias = packNameAlias(asset);
       _need(aliases.add(alias), 'theme-asset-alias', asset);
     }
 
@@ -157,7 +156,7 @@ class ThemePackValidator {
       final Uint8List data;
       try {
         data = archive.readFile(fullPath, maxBytes: cap < remaining ? cap : remaining);
-      } on PetValidationException catch (error) {
+      } on PackValidationException catch (error) {
         throw ThemeValidationException(
           error.code == 'archive-member-size' ? 'theme-asset-too-large' : error.code,
           name,
@@ -194,7 +193,7 @@ class ThemePackValidator {
     final allReferenced = <String>{...referencedImages, ...referencedFonts};
     final aliases = <String>{};
     for (final name in allReferenced) {
-      _need(aliases.add(petNameAlias(name)), 'theme-asset-alias', name);
+      _need(aliases.add(packNameAlias(name)), 'theme-asset-alias', name);
     }
 
     final kept = <String, Uint8List>{};

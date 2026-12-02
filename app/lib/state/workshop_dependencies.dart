@@ -4,12 +4,6 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
-import '../companion/companion_float.dart' show companionFloatStoreProvider;
-import '../pets/overlay_channel.dart' show petOverlayChannelProvider;
-import '../pets/pet_library.dart';
-import '../pets/pet_prefs.dart';
-import '../pets/pet_sheets.dart';
-import '../pets/pet_signals.dart' show petPackProvider, userPetsProvider;
 import '../themes/theme_library.dart';
 import '../workshop/workshop_client.dart';
 import '../workshop/workshop_http.dart';
@@ -30,11 +24,10 @@ final workshopOriginProvider = Provider<Uri?>((ref) {
 
 /// Tests replace the existing storage/network seams, without loading a page.
 final workshopDirectoryProvider = Provider<Future<Directory> Function()>(
-  (ref) => () async => Directory('${(await getApplicationSupportDirectory()).path}/workshop'),
+  (ref) =>
+      () async => Directory('${(await getApplicationSupportDirectory()).path}/workshop'),
 );
-final workshopHttpFactoryProvider = Provider<WorkshopHttp Function(Uri)>(
-  (ref) => IoWorkshopHttp.new,
-);
+final workshopHttpFactoryProvider = Provider<WorkshopHttp Function(Uri)>((ref) => IoWorkshopHttp.new);
 final workshopAppVersionProvider = Provider<String>((ref) => AppInfo.version);
 
 final workshopClientProvider = FutureProvider<WorkshopClient>((ref) async {
@@ -51,24 +44,16 @@ final workshopClientProvider = FutureProvider<WorkshopClient>((ref) async {
   final origin = workshopOrigin(configured);
   final root = await directory();
   if (disposed || !ref.mounted) workshopInvalid('workshop_cancelled');
-  final client = WorkshopClient(
-    origin: origin,
-    cacheFile: File('${root.path}/catalog.json'),
-    http: createHttp(origin),
-  );
+  final client = WorkshopClient(origin: origin, cacheFile: File('${root.path}/catalog.json'), http: createHttp(origin));
   owned = client;
   return client;
 }, retry: (_, _) => null);
 
 /// Local receipts and receipt-fenced removal work without a configured Worker.
-/// Stores are borrowed; this provider never closes a companion reader/store.
+/// Stores are borrowed; this provider never closes the theme store.
 final workshopPackagesProvider = FutureProvider<WorkshopPackages>((ref) async {
-  final pets = ref.watch(petLibraryProvider);
   final themes = ref.watch(themeLibraryProvider);
-  final loadCompanion = ref.watch(companionFloatStoreProvider);
-  final companion = await loadCompanion();
-  if (!ref.mounted) workshopInvalid('workshop_cancelled');
-  return LocalWorkshopPackages(pets: pets, companion: companion, themes: themes);
+  return LocalWorkshopPackages(themes: themes);
 }, retry: (_, _) => null);
 
 final workshopRepositoryProvider = FutureProvider<WorkshopRepository>((ref) async {
@@ -94,80 +79,32 @@ final workshopRepositoryProvider = FutureProvider<WorkshopRepository>((ref) asyn
 /// Called only by explicit actions. Healthy dependencies remain shared/open.
 void retryWorkshopDependencies(Ref ref, {bool includeLocal = false}) {
   final clientFailed = ref.exists(workshopClientProvider) && ref.read(workshopClientProvider).hasError;
-  final packagesFailed = includeLocal && ref.exists(workshopPackagesProvider) &&
-      ref.read(workshopPackagesProvider).hasError;
-  final repositoryFailed = includeLocal && ref.exists(workshopRepositoryProvider) &&
-      ref.read(workshopRepositoryProvider).hasError;
+  final packagesFailed =
+      includeLocal && ref.exists(workshopPackagesProvider) && ref.read(workshopPackagesProvider).hasError;
+  final repositoryFailed =
+      includeLocal && ref.exists(workshopRepositoryProvider) && ref.read(workshopRepositoryProvider).hasError;
   if (clientFailed) ref.invalidate(workshopClientProvider);
   if (packagesFailed) ref.invalidate(workshopPackagesProvider);
   if (repositoryFailed) ref.invalidate(workshopRepositoryProvider);
 }
 
-typedef WorkshopPackageChanged = Future<void> Function(
-  WorkshopInstalled item, {
-  required bool removed,
-});
+typedef WorkshopPackageChanged = Future<void> Function(WorkshopInstalled item, {required bool removed});
 
-Future<void> _waitPetPreferences(Ref ref) async {
-  if (!ref.mounted) workshopInvalid('workshop_cancelled');
-  if (ref.read(petPrefsProvider).loaded) return;
-  final done = Completer<void>();
-  void Function()? stopListening;
-  final removeDispose = ref.onDispose(() {
-    if (!done.isCompleted) done.completeError(const WorkshopException('workshop_cancelled'));
-  });
-  try {
-    final subscription = ref.listen<bool>(
-      petPrefsProvider.select((prefs) => prefs.loaded),
-      (_, loaded) {
-        if (loaded && !done.isCompleted) done.complete();
-      },
-      onError: (error, stack) {
-        if (!done.isCompleted) done.completeError(error, stack);
-      },
-      fireImmediately: true,
-    );
-    stopListening = subscription.close;
-    await done.future;
-  } finally {
-    stopListening?.call();
-    removeDispose();
-  }
-}
-
-/// A successful filesystem mutation also refreshes the existing pet consumers.
+/// A successful filesystem mutation also refreshes the existing theme consumers.
 /// Controllers report failure here separately: the package has already changed.
 /// This hook does not watch the Worker, so an already-committed old-origin
 /// operation can still refresh the local resource it changed.
 final workshopPackageChangedProvider = Provider<WorkshopPackageChanged>((ref) {
+  // 瘦身包不带伙伴/桌宠: 只剩主题包，刷新主题的字体与预览。
   return (item, {required removed}) async {
-    if (item.receipt.kind == 'theme') {
-      ThemeFonts.instance.forget(item.localId);
-      if (!ref.mounted) return;
-      ref.invalidate(themePackByIdProvider(item.localId));
-      ref.invalidate(themeLoadedFontsProvider(item.localId));
-      ref.invalidate(userThemesProvider);
-      if (removed && ref.read(appearanceProvider).themePackId == item.localId) {
-        await ref.read(appearanceProvider.notifier).selectThemePack(null);
-      }
-      return;
-    }
-    if (item.receipt.kind != 'pet') return;
-    PetSheets.instance.forget(item.localId);
+    if (item.receipt.kind != 'theme') return;
+    ThemeFonts.instance.forget(item.localId);
     if (!ref.mounted) return;
-    ref.invalidate(petPackProvider(item.localId));
-    ref.invalidate(userPetsProvider);
-    try {
-      if (removed) {
-        await _waitPetPreferences(ref);
-        if (!ref.mounted) return;
-        if (ref.read(petPrefsProvider).packId == item.localId) {
-          await ref.read(petPrefsProvider.notifier).replacePack(defaultPetId);
-        }
-      }
-      if (ref.mounted) await ref.read(petOverlayChannelProvider).reloadPack(item.localId);
-    } on Object {
-      throw const WorkshopException('workshop_local_refresh');
+    ref.invalidate(themePackByIdProvider(item.localId));
+    ref.invalidate(themeLoadedFontsProvider(item.localId));
+    ref.invalidate(userThemesProvider);
+    if (removed && ref.read(appearanceProvider).themePackId == item.localId) {
+      await ref.read(appearanceProvider.notifier).selectThemePack(null);
     }
   };
 });
