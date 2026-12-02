@@ -6,8 +6,7 @@ package io.github.ccch1mneyyy.dsh_app.notify
  * draw in their islands. Pure, so the JVM tests cover it.
  *
  * Two sources: phone control (native, [LiveActivity] builds it) and the agent's runs (reduced in
- * Dart, `lib/notify/live_activity.dart`, from the same signals as the pet). Phone control wins:
- * DSH driving the phone is what the person must be able to see and stop.
+ * Dart). Phone control wins: DSH driving the phone is what the person must be able to see and stop.
  */
 data class LiveContent(
     val kind: Kind,
@@ -19,10 +18,6 @@ data class LiveContent(
     val publicText: String,
     /** Wall-clock start: the chronometer counts from it; null: no clock. */
     val sinceMs: Long? = null,
-    /** The pet pack whose picture goes with it; null: none chosen. */
-    val packId: String? = null,
-    /** The pet state (Clawd's names) the picture shows. */
-    val mood: String = "idle",
     /** The conversation a tap opens; null opens the app. */
     val sessionId: String? = null,
     val host: String? = null,
@@ -31,7 +26,7 @@ data class LiveContent(
     val phoneTaskId: Long? = null,
     /** Phone control: paused, so its key says 继续. */
     val phonePaused: Boolean = false,
-    /** Phone control: the app whose icon goes with it (the island shows it), once there is one; null: the pet or DSH's own. */
+    /** Phone control: the app whose icon goes with it (the island shows it), once there is one; null: DSH's own. */
     val iconApp: String? = null,
 ) {
     enum class Kind(val wire: String) {
@@ -69,8 +64,6 @@ data class LiveContent(
                 chip = str("chip", CHIP_MAX),
                 publicText = str("publicText", TEXT_MAX) ?: title.take(TITLE_MAX),
                 sinceMs = (m["sinceMs"] as? Number)?.toLong()?.takeIf { it > 0 },
-                packId = str("packId", 64)?.takeIf { it != "none" },
-                mood = str("mood", 32) ?: "idle",
                 sessionId = str("sessionId", 200),
                 host = str("host", 400),
                 eventId = str("eventId", 200),

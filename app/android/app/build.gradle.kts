@@ -115,9 +115,7 @@ android {
         // nativeLibraryDir so they can be executed.
         jniLibs {
             useLegacyPackaging = true
-            // 瘦身包只连远程主机：本机 OCR 与 ADB 特权通道不可达，这两个 so 不进包。
-            // 对应 Kotlin 仍在（删它要重写无障碍观察管线），但没有 Dart 入口能调到这里。
-            excludes += "lib/*/libmlkit_google_ocr_pipeline.so"
+            // 瘦身包只连远程主机：ADB 特权通道不可达，它的 so 不进包。
             excludes += "lib/*/libconscrypt_jni.so"
             // 瘦身包不带本地语音：sherpa-onnx 与 ONNX Runtime 的 so 打包规则随依赖一并删除。
             // Keep the Termux binaries byte-identical to runtime/out (their hashes are in the manifest).
@@ -184,8 +182,6 @@ flutter {
 
 // 瘦身包不带本地语音：ONNX Runtime（以及原先为它保留的本机 JVM 排除项）已删除。
 dependencies {
-    // Bundled Chinese OCR. SDK statistics disclosed separately; initialization is opt-in per use.
-    implementation("com.google.mlkit:text-recognition-chinese:16.0.1")
     testImplementation("junit:junit:4.13.2")
     // Android stubs do not implement JSONObject in local JVM upgrade tests.
     testImplementation("org.json:json:20240303")

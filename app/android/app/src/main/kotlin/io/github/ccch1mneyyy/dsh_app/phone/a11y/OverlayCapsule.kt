@@ -37,7 +37,6 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import io.github.ccch1mneyyy.dsh_app.R
-import io.github.ccch1mneyyy.dsh_app.pet.Side
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.roundToInt

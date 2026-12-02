@@ -15,7 +15,7 @@ import io.github.ccch1mneyyy.dsh_app.share.SharePlugin
 import io.github.ccch1mneyyy.dsh_app.shortcuts.ShortcutsPlugin
 import io.github.ccch1mneyyy.dsh_app.update.UpdatePlugin
 
-/** Activity and the companion service own leases on this same process engine. */
+/** The activity and the runtime service share this one process engine. */
 object DshFlutterEngine {
     const val ENGINE_ID = "dsh-main"
 

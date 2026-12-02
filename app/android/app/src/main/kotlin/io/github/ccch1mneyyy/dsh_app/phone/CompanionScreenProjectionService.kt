@@ -2,6 +2,9 @@ package io.github.ccch1mneyyy.dsh_app.phone
 
 import android.app.Activity
 import android.app.AppOpsManager
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.app.Service
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
@@ -29,7 +32,8 @@ import android.os.Process
 import android.os.SystemClock
 import android.view.Display
 import android.view.WindowManager
-import io.github.ccch1mneyyy.dsh_app.companion.CompanionConversationNotification
+import io.github.ccch1mneyyy.dsh_app.R
+import io.github.ccch1mneyyy.dsh_app.i18n.AppStrings
 import io.github.ccch1mneyyy.dsh_app.phone.a11y.CompanionScreenChange
 import io.github.ccch1mneyyy.dsh_app.phone.a11y.LocalOcrBoundary
 import io.github.ccch1mneyyy.dsh_app.phone.a11y.LocalOcrResult
@@ -40,7 +44,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.roundToInt
 
 /**
- * A single-use, read-only projection owned by the resident companion process.
+ * A single-use, read-only projection for the phone channel's screen sampling.
  * No image leaves native memory and no Phone action session is created.
  *
  * UsageEvents gives observed foreground activity identity, not window/secure
@@ -149,12 +153,10 @@ class CompanionScreenProjectionService : Service() {
         }
         instance = this
         try {
-            CompanionConversationNotification.startForeground(this) { notification ->
-                if (Build.VERSION.SDK_INT >= 29) {
-                    startForeground(CompanionConversationNotification.ID, notification,
-                        ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
-                } else startForeground(CompanionConversationNotification.ID, notification)
-            }
+            val notification = foregroundNotification()
+            if (Build.VERSION.SDK_INT >= 29) {
+                startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
+            } else startForeground(NOTIFICATION_ID, notification)
             foreground = true
             val filter = IntentFilter(Intent.ACTION_SCREEN_OFF)
             if (Build.VERSION.SDK_INT >= 33) registerReceiver(screenOff, filter, RECEIVER_NOT_EXPORTED)
@@ -385,6 +387,23 @@ class CompanionScreenProjectionService : Service() {
         runCatching { image?.close() }
     }
 
+    /** The ongoing notification a media-projection service shows while it reads the screen. */
+    private fun foregroundNotification(): Notification {
+        val title = AppStrings.get(this, R.string.phone_reading_background)
+        if (Build.VERSION.SDK_INT >= 26) {
+            getSystemService(NotificationManager::class.java).createNotificationChannel(
+                NotificationChannel(CHANNEL, title, NotificationManager.IMPORTANCE_LOW),
+            )
+        }
+        val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, CHANNEL)
+        else @Suppress("DEPRECATION") Notification.Builder(this)
+        return builder.setSmallIcon(R.drawable.ic_stat_dsh)
+            .setContentTitle(title)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .build()
+    }
+
     private fun end() {
         if (!ended.compareAndSet(false, true)) return
         projecting = false
@@ -418,13 +437,14 @@ class CompanionScreenProjectionService : Service() {
             getSystemService(DisplayManager::class.java).unregisterDisplayListener(displayListener)
             displayRegistered = false
         }
-        // Shared ID belongs to the resident conversation as well. Do not remove
-        // its notification when just this optional projection ends.
-        if (foreground) stopForeground(STOP_FOREGROUND_DETACH)
+        if (foreground) stopForeground(STOP_FOREGROUND_REMOVE)
         super.onDestroy()
     }
 
     companion object {
+        private const val CHANNEL = "dsh-phone-screen"
+        private const val NOTIFICATION_ID = 0x53435250
+
         @Volatile private var instance: CompanionScreenProjectionService? = null
         val running: Boolean get() = instance?.let { it.projecting && it.allowed() } == true
 

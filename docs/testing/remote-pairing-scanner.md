@@ -12,7 +12,6 @@ The provider stays disabled. App startup, settings reads and disabled OCR reques
 
 - `app/test/remote/pairing_scanner_test.dart`: pending preparation blocks camera and photo decoding; success starts the camera once; gallery decoding works despite denied camera permission; SDK/decoder errors are not called a missing QR code; leaving during preparation cannot start a camera, decode a selected photo or report a code later.
 - `app/test/remote/pairing_test.dart`: existing pairing flow, sign-in requirement, fingerprint confirmation, cancellation and server-switch confirmation.
-- `MlKitInitializationTest`: scanner/OCR initialization in either order and on reopen, concurrent callers, sticky failure. The callback gate is real production code, not an alternative initialization algorithm.
 - `LocalOcrBoundaryTest`: existing no-request/privacy-denial, cancellation/deadline, result budget and failure-is-not-success protections.
 
 Normal project commands:
