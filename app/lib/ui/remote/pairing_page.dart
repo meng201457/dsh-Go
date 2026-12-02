@@ -12,7 +12,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:image_picker/image_picker.dart';
 
 import '../../l10n/l10n.dart';
 import '../../remote/relay/relay_backend.dart';
@@ -697,31 +696,3 @@ class _CameraUnavailable extends StatelessWidget {
 }
 
 /// Four corner brackets around the middle of the preview.
-class _FramePainter extends CustomPainter {
-  const _FramePainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final side = size.shortestSide * 0.64;
-    final rect = Rect.fromCenter(center: size.center(Offset.zero), width: side, height: side);
-    final arm = side * 0.16;
-    final paint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.9)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3
-      ..strokeCap = StrokeCap.round;
-    for (final (corner, dx, dy) in [
-      (rect.topLeft, 1.0, 1.0),
-      (rect.topRight, -1.0, 1.0),
-      (rect.bottomLeft, 1.0, -1.0),
-      (rect.bottomRight, -1.0, -1.0),
-    ]) {
-      canvas
-        ..drawLine(corner, corner.translate(arm * dx, 0), paint)
-        ..drawLine(corner, corner.translate(0, arm * dy), paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_FramePainter oldDelegate) => false;
-}
