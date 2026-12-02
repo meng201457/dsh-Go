@@ -172,16 +172,12 @@ flutter:
     # Glass-gradient feature tiles (lib/ui/common/feature_tile.dart), 288px WebP.
     # The vector styles' SVG masters in assets/tiles/ are not bundled.
     - assets/tiles/glassy/
-    - assets/pets/deepy-whale/
-    - assets/pets/whale-girl/
-    - assets/pets/pink-fish/
     # The star prompt's whale girl (lib/ui/star/star_prompt_dialog.dart), 576px WebP.
     - assets/star/
     - assets/islands/
     # 声音与触感 (lib/feel/feel.dart), made by tool/make_feel_sounds.py.
     # 伙伴小屋's page (lib/ui/companion). Its Live2D runtime and models are a
     # separate download, see docs/design/companion.md.
-    - assets/companion/
     - assets/skills/dsh-go-ui/
     - assets/skills/dsh-go-plugin/
     - assets/skills/dsh-go-guide/
