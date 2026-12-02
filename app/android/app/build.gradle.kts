@@ -115,6 +115,10 @@ android {
         // nativeLibraryDir so they can be executed.
         jniLibs {
             useLegacyPackaging = true
+            // 瘦身包只连远程主机：本机 OCR 与 ADB 特权通道不可达，这两个 so 不进包。
+            // 对应 Kotlin 仍在（删它要重写无障碍观察管线），但没有 Dart 入口能调到这里。
+            excludes += "lib/*/libmlkit_google_ocr_pipeline.so"
+            excludes += "lib/*/libconscrypt_jni.so"
             // 瘦身包不带本地语音：sherpa-onnx 与 ONNX Runtime 的 so 打包规则随依赖一并删除。
             // Keep the Termux binaries byte-identical to runtime/out (their hashes are in the manifest).
             keepDebugSymbols += listOf("**/libproot.so", "**/libproot-loader.so", "**/libtalloc.so", "**/libandroid-shmem.so", "**/libtawcroot.so")
