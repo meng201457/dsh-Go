@@ -94,7 +94,6 @@ dependencies:
   archive: ^4.6.0
   # Full image decoding in the pet importer's background isolate. MIT.
   image: 4.12.0
-  mobile_scanner: ^7.5.0
 
 dev_dependencies:
   flutter_test:
@@ -182,7 +181,6 @@ flutter:
     - assets/star/
     - assets/islands/
     # 声音与触感 (lib/feel/feel.dart), made by tool/make_feel_sounds.py.
-    - assets/sounds/
     # 伙伴小屋's page (lib/ui/companion). Its Live2D runtime and models are a
     # separate download, see docs/design/companion.md.
     - assets/companion/
