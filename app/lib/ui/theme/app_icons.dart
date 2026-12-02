@@ -420,13 +420,7 @@ abstract final class AppIcons {
   /// 设置 › 宠物.
   static const pet = DshGlyphs.smiley;
 
-  /// 模式 › 酒馆 (role play).
-  static const tavern = DshGlyphs.bookOpen;
-  static const lorebook = DshGlyphs.globe;
-  static const textSpeed = DshGlyphs.cursorText;
-  static const tavernContext = DshGlyphs.clockCounterClockwise;
-  static const tavernReplyLength = DshGlyphs.textAlignLeft;
-  static const tavernTemperature = DshGlyphs.slidersHorizontal;
+  // 瘦身包不带酒馆: the 酒馆 mode's glyphs (卡片、世界书、上下文、回复长度、温度) are gone.
 
   /// The drawer's key to 模式.
   static const modes = DshGlyphs.stack;

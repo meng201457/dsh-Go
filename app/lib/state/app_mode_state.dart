@@ -1,6 +1,6 @@
-// 模式: what the app is for right now — 工作 (the DSH chat, in either 界面),
-// 伙伴 (the companion room) or 酒馆 (role play, docs/design/roleplay.md).
-// 工作 is the home; the other two are full pages over it, so everything the
+// 模式: what the app is for right now — 工作 (the DSH chat, in either 界面)
+// or 伙伴 (the companion room). 瘦身包不带酒馆: role play is not a mode any more.
+// 工作 is the home; 伙伴 is a full page over it, so everything the
 // home keeps running (links, shares, updates, notifications) keeps running.
 //
 // [AppModeState.startup] is kept: the next launch opens straight into that
@@ -11,16 +11,12 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'build_features.dart';
 
-enum AppMode { work, companion, tavern }
+// 瘦身包不带酒馆：模式只剩 工作 和 伙伴 两个。
+enum AppMode { work, companion }
 
-/// 这个构建提供的模式：瘦身包没有酒馆。
-const List<AppMode> appModes = [
-  AppMode.work,
-  AppMode.companion,
-  if (tavernAvailable) AppMode.tavern,
-];
+/// 这个构建提供的模式。
+const List<AppMode> appModes = [AppMode.work, AppMode.companion];
 
 class AppModeState {
   const AppModeState({this.startup = AppMode.work, this.loaded = false});

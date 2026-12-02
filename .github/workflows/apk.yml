@@ -71,7 +71,8 @@ jobs:
         working-directory: app
         run: |
           flutter --version
-          flutter pub get --enforce-lockfile
+          # 这个 fork 的锁文件不再逐字对齐上游（删了多个依赖），让 pub 按 pubspec 解析即可。
+          flutter pub get
           printf 'sdk.dir=%s\nflutter.sdk=%s\n' "$ANDROID_HOME" "$FLUTTER_ROOT" > android/local.properties
       # android/gradlew is gitignored, so a fresh checkout has none; flutter build wants it.
       - name: Gradle wrapper

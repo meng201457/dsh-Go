@@ -6,8 +6,5 @@
 /// 只连远程主机的瘦身包。
 const bool remoteOnlyBuild = bool.fromEnvironment('DSH_REMOTE_ONLY');
 
-/// 酒馆是否可用：瘦身包不带它。
-const bool tavernAvailable = !remoteOnlyBuild;
-
 /// 声音与触感（lib/feel）：瘦身包关掉，不探测 dsh/feel、不加载音频。
 const bool feelAvailable = !remoteOnlyBuild;
