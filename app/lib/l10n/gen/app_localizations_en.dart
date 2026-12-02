@@ -29904,6 +29904,15 @@ class L10nEn extends L10n {
   String get viewZipEncrypted => 'Encrypted';
 
   @override
+  String get viewAudioBack => 'Back 15 seconds';
+
+  @override
+  String get viewAudioForward => 'Forward 15 seconds';
+
+  @override
+  String get viewPlaybackSpeed => 'Playback speed';
+
+  @override
   String get voiceSettingsTitle => 'Voice';
 
   @override
