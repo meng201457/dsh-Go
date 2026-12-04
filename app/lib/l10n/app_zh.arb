@@ -2322,9 +2322,9 @@
   "chatContinuedInNewChat": "已在新对话中继续",
   "chatReadOriginalImageFailed": "读取原图失败，请重试",
   "chatRegenerateFailed": "重新回答失败",
-  "chatRegeneratedInNewChat": "已在新对话中重新回答",
-  "chatOpenedInNewChatReattach": "已在新对话中打开，附件需重新添加",
-  "chatOpenedInNewChat": "已在新对话中打开",
+  "chatRegeneratedInNewChat": "正在重新回答",
+  "chatOpenedInNewChatReattach": "发送后保留为新版本，附件需重新添加",
+  "chatOpenedInNewChat": "正在编辑，发送后保留为新版本",
   "chatForkQueuedLeft": "{message}（{left} 条排队消息未能带走）",
   "@chatForkQueuedLeft": {
     "placeholders": {
@@ -2372,7 +2372,7 @@
       }
     }
   },
-  "chatAttachmentPermission": "没有权限，可在系统设置中开启",
+  "chatAttachmentPermission": "缺少权限，去系统设置里开启",
   "chatOpenAttachmentFailed": "没能打开附件",
   "chatReadFailed": "读取失败",
   "chatReadImageFailed": "没能读取图片",
@@ -2425,7 +2425,7 @@
   "chatResumeGoal": "恢复",
   "chatResumeGoalHint": "继续自动推进",
   "chatClearGoal": "清除目标",
-  "chatGoalHint": "要完成什么",
+  "chatGoalHint": "想完成什么目标？",
   "chatClearGoalTitle": "清除目标？",
   "chatTodoCurrent": "正在：{content}",
   "@chatTodoCurrent": {
@@ -2825,11 +2825,13 @@
   "chatSubmit": "提交",
   "chatSelectText": "选择文字",
   "chatRegenerate": "重新回答",
+  "chatPreviousReplyVersion": "上一版回答",
+  "chatNextReplyVersion": "下一版回答",
   "chatBranchFromHere": "从这里分叉",
   "chatEditAndResend": "编辑后重发",
-  "chatRegenerateHint": "在新对话中重新生成，原对话不变",
+  "chatRegenerateHint": "保留原回答，在同一对话里切换版本",
   "chatBranchHint": "在新对话中继续，原对话不变",
-  "chatEditResendHint": "在新对话中改写，图片和文件需重新添加；原对话不变",
+  "chatEditResendHint": "在输入框修改，重发后可切换版本；附件需重新添加",
   "chatSaveToPhotos": "保存到相册",
   "chatCopyAll": "全部复制",
   "chatRequestRetrying": "请求失败，正在重试",
@@ -2860,7 +2862,7 @@
       }
     }
   },
-  "chatProviderKeyMissing": "这个模型渠道还没有密钥",
+  "chatProviderKeyMissing": "该渠道还没填 API Key",
   "chatDeepSeekKeyMissing": "还没有 DeepSeek API Key",
   "chatOutputLimitReached": "已达单次输出上限",
   "chatTurnBlocked": "本轮已被拦截",
@@ -2895,7 +2897,7 @@
   "chatViewOriginal": "查看原文",
   "chatViewTranslation": "查看译文",
   "chatTranslating": "正在翻译",
-  "chatToolFailures": "{label},{count} 个失败",
+  "chatToolFailures": "{label}，{count} 个失败",
   "@chatToolFailures": {
     "placeholders": {
       "label": {
@@ -12789,9 +12791,9 @@
   "stateCommandMissing": "没有这个指令",
   "stateCommandFailed": "指令没有执行",
   "stateChatStopSteered": "没能停下本轮，已作为插话发送",
-  "stateChatTextOnlyModel": "当前模型未声明支持图片，已按文件发送。可换模型，或把自定义模型的输入类型设为「文本和图片」",
+  "stateChatTextOnlyModel": "模型未声明识图，已按文件发送。可换模型，或将其输入设为「文本和图片」",
   "stateAttachmentUploadFailed": "附件上传失败",
-  "stateChatImageModelRequired": "当前模型未声明支持图片。请换模型，或把自定义模型的输入类型设为「文本和图片」再发",
+  "stateChatImageModelRequired": "模型未声明识图。请换模型，或将其输入设为「文本和图片」后再发",
   "stateSendFailed": "发送失败",
   "stateChatStopFailed": "没能停下，再试一次",
   "stateChatTurnEnded": "这一轮已经结束，消息会作为新一轮发送",
@@ -12802,10 +12804,10 @@
   "stateChatAnswerFailed": "回答提交失败",
   "stateChatModelSwitchFailed": "切换模型失败",
   "stateChatHistoryFailed": "加载历史失败",
-  "stateChatBranchLastReply": "只能从已完成的一轮的最后一条回复分叉",
+  "stateChatBranchLastReply": "只能从已完成轮次的最后一条回复分叉",
   "stateChatBranchFailed": "分叉失败",
   "stateChatEarlierHistoryFailed": "读取更早的记录失败",
-  "stateChatNoEarlierHistory": "这条消息之前没有能保留的记录，直接新建对话就好",
+  "stateChatNoEarlierHistory": "缺少这条消息之前的记录，无法继续此操作",
   "stateCommandNewDescription": "开始一个新对话",
   "stateModelLabel": "模型",
   "stateCommandModelDescription": "切换模型与思考深度",
@@ -12844,12 +12846,12 @@
   "stateDrawerEarlier": "更早",
   "stateEngineAuthFailed": "没能通过引擎的验证",
   "stateChatMissing": "这个对话已经不在了",
-  "stateChatFormatUnsupported": "当前引擎无法读取此对话的日志格式，请导出诊断包排查",
+  "stateChatFormatUnsupported": "当前引擎不兼容此对话格式，请导出诊断包排查",
   "stateEngineUnsupported": "当前引擎版本不支持",
-  "stateEngineServiceUnavailable": "所需的引擎服务未就绪，请查看引擎日志或导出诊断包",
-  "stateEngineOperationUnavailable": "引擎当前无法执行此操作，请查看引擎日志",
+  "stateEngineServiceUnavailable": "引擎服务未就绪，请查看日志或导出诊断包",
+  "stateEngineOperationUnavailable": "引擎暂无法执行此操作，请查看日志",
   "stateSettingsRefreshed": "刚在别处改过，已刷新",
-  "stateCredentialFromEnvironment": "引擎的启动环境已提供这个 Key，无法在这里修改",
+  "stateCredentialFromEnvironment": "该 Key 由引擎启动环境提供，此处不可修改",
   "stateSettingsFromFile": "由配置文件固定",
   "stateSettingsInteger": "请填整数",
   "stateSettingsInvalidFormat": "格式不对",
@@ -12877,7 +12879,7 @@
   "stateGoalTurnsExhausted": "轮次已用完",
   "stateGoalStateChanged": "目标状态已变化",
   "stateSshHost": "SSH 主机",
-  "stateHostBrowserFailed": "没能打开浏览器，可以复制登录链接到浏览器里完成。",
+  "stateHostBrowserFailed": "打不开浏览器，请复制登录链接后手动打开。",
   "stateSignInFailed": "没能登录",
   "stateMarketTooLarge": "插件目录太大，已停止下载",
   "stateMarketUnreachable": "没能连上插件目录",
@@ -12954,7 +12956,7 @@
   "stateProviderConflict": "渠道刚被改过，返回后重试",
   "stateProviderUnsupported": "当前引擎版本不支持这个操作",
   "stateProviderKeyRejected": "API Key 无效或没有权限",
-  "stateProviderModelsMissing": "找不到模型列表。检查 Base URL；有的服务不提供模型列表，可以手动添加模型",
+  "stateProviderModelsMissing": "未找到模型列表。请检查 Base URL，若服务不提供列表可手动添加",
   "stateProviderRateLimited": "请求太频繁，稍后再试",
   "stateProviderResponseTooLarge": "返回的内容过大",
   "stateProviderUnreachable": "连不上这个地址，检查 Base URL 和网络",
@@ -12983,7 +12985,7 @@
   "stateSubscriptionDisconnected": "和引擎的连接断开了，稍后重试",
   "stateTerminalLimit": "终端数量已达上限",
   "stateTerminalStartFailed": "没能启动终端",
-  "stateTerminalDisabledOnHost": "这台电脑关掉了远程终端。在电脑上打开 Remote 设置里的「终端」，再回来重试",
+  "stateTerminalDisabledOnHost": "电脑关闭了远程终端。请在电脑 Remote 设置里开启「终端」后重试",
   "stateTileDuotone": "扁平双色",
   "stateTileGeometric": "极简几何",
   "stateTileGlassy": "玻璃渐变",
@@ -13313,7 +13315,7 @@
       }
     }
   },
-  "statePluginRegistryProgress": "换用{registry}下载（第 {attempt}/{attempts} 个源）",
+  "statePluginRegistryProgress": "改用「{registry}」下载（第 {attempt}/{attempts} 个源）",
   "@statePluginRegistryProgress": {
     "placeholders": {
       "registry": {
@@ -13448,7 +13450,7 @@
     }
   },
   "stateUiWeb": "网页",
-  "statePluginRegistryProgressUnknown": "换用{registry}下载（第 {attempt}/null 个源）",
+  "statePluginRegistryProgressUnknown": "改用「{registry}」下载（第 {attempt} 个源）",
   "@statePluginRegistryProgressUnknown": {
     "placeholders": {
       "registry": {
@@ -13461,10 +13463,10 @@
   },
   "stateProviderTokenCountInvalid": "填写数字，如 128K",
   "appSlogan": "随时随刻，想go就Go！",
-  "statePasteEmpty": "剪贴板中没有可粘贴的文本。",
-  "statePasteDenied": "系统未授予粘贴权限，请重新点击粘贴按钮。",
-  "statePasteBusy": "粘贴窗口尚未结束或仍在关闭，请完成或取消后重试。",
-  "statePasteFailed": "无法读取剪贴板，请重试或手动输入。",
+  "statePasteEmpty": "剪贴板里没有可粘贴的文字",
+  "statePasteDenied": "未获粘贴权限，请再点一次「粘贴」",
+  "statePasteBusy": "粘贴弹窗还没关好，请先完成或取消再试",
+  "statePasteFailed": "读不到剪贴板，请重试或手动输入",
   "systemActionsTitle": "系统操作",
   "systemActionsSubtitle": "让 AI 帮你打开应用和系统页面，随时可以关",
   "systemActionsReady": "已开启",
