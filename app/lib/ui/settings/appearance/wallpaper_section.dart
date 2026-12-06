@@ -41,7 +41,6 @@ import '../../../wallpaper/wallpaper_video.dart';
 import '../../common/brief_notice.dart';
 import '../../common/expand_reveal.dart';
 import '../../common/pressable.dart';
-import '../../launch/launch_overlay.dart' show LaunchUnder;
 import '../../theme/app_icons.dart';
 import '../../theme/theme.dart';
 import '../../wallpaper/wallpaper_backdrop.dart';
@@ -49,7 +48,7 @@ import '../../wallpaper/wallpaper_editor_page.dart';
 import '../../wallpaper/wallpaper_preview_page.dart';
 import '../settings_widgets.dart';
 import 'appearance_page.dart' show PickerGrid;
-import 'launch_screen_section.dart' show LaunchScreenPicker;
+import 'picker_geometry.dart' show PickerGeometry;
 
 /// The card's rows.
 class WallpaperSection extends ConsumerStatefulWidget {
@@ -161,9 +160,7 @@ class _WallpaperSectionState extends ConsumerState<WallpaperSection> {
     final lightweight = ref.watch(performanceDefaultsProvider.select((p) => p.lightweight));
     final onDevice = frame.copyWith(lightweight: lightweight);
     final visible =
-        (ModalRoute.of(context)?.isCurrent ?? true) &&
-        TickerMode.valuesOf(context).enabled &&
-        !LaunchUnder.covers(context);
+        (ModalRoute.of(context)?.isCurrent ?? true) && TickerMode.valuesOf(context).enabled;
     BackdropLive? miniLive;
     BackdropVideo? miniVideo;
     if (wallpaper != null && on && !_broken && onDevice.plays(wallpaper) && visible) {
@@ -297,7 +294,7 @@ class _WallpaperSectionState extends ConsumerState<WallpaperSection> {
 typedef WallpaperSliderRow = SettingsSliderTile;
 
 /// 默认 and 自定义 as two small phones, centred as a pair: the launch screen card's geometry
-/// ([LaunchScreenPicker]'s ring, radius and shape).
+  /// ([PickerGeometry]'s ring, radius and shape).
 class WallpaperPicker extends StatelessWidget {
   const WallpaperPicker({
     super.key,
@@ -332,8 +329,8 @@ class WallpaperPicker extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final on = custom != null && custom!.on;
-    final aspect = LaunchScreenPicker.aspectFor(MediaQuery.sizeOf(context));
-    const room = LaunchScreenPicker.room;
+          final aspect = PickerGeometry.aspectFor(MediaQuery.sizeOf(context));
+          const room = PickerGeometry.room;
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         PickerGrid.inset - room,
@@ -400,8 +397,8 @@ class WallpaperPhone extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    const room = LaunchScreenPicker.room;
-    const radius = BorderRadius.all(Radius.circular(LaunchScreenPicker.radius));
+  const room = PickerGeometry.room;
+  const radius = BorderRadius.all(Radius.circular(PickerGeometry.radius));
     final quick = AppMotion.of(context, AppMotion.quick);
     return Semantics(
       button: true,
@@ -473,12 +470,12 @@ class _Ring extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (color.a == 0) return;
-    const w = LaunchScreenPicker.ring;
+  const w = PickerGeometry.ring;
     final rect = (Offset.zero & size).deflate(w / 2);
     canvas.drawRSuperellipse(
       RSuperellipse.fromRectAndRadius(
         rect,
-        const Radius.circular(LaunchScreenPicker.radius + LaunchScreenPicker.room - w / 2),
+      const Radius.circular(PickerGeometry.radius + PickerGeometry.room - w / 2),
       ),
       Paint()
         ..style = PaintingStyle.stroke

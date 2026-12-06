@@ -27,7 +27,6 @@ import '../settings_widgets.dart';
 import 'app_icon_picker.dart';
 import 'hue_slider.dart';
 import 'icon_shortcut_sheet.dart';
-import 'launch_screen_section.dart';
 import 'theme_packs_section.dart';
 import 'tile_style_picker.dart';
 import 'wallpaper_section.dart';
@@ -113,11 +112,6 @@ class AppearancePage extends ConsumerWidget {
             SpotAnchor(spot: Spots.appIcon, child: const AppIconPicker()),
             if (pictureShortcut) const IconShortcutTile(),
           ],
-        ),
-        SettingsSection(
-          title: l10n.launchScreenTitle,
-          footer: Text(l10n.launchFooter),
-          children: [SpotAnchor(spot: Spots.launchScreen, child: const LaunchScreenSection())],
         ),
         SettingsSection(
           title: l10n.wallpaperTitle,

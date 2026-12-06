@@ -24,7 +24,6 @@ import '../../wallpaper/wallpaper_frames.dart';
 import '../../wallpaper/wallpaper_render.dart' show WallpaperBake;
 import '../../wallpaper/wallpaper_video.dart';
 import '../common/pressable.dart';
-import '../launch/launch_overlay.dart' show LaunchUnder;
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import 'wallpaper_backdrop.dart';
@@ -172,8 +171,7 @@ class _WallpaperEditorPageState extends ConsumerState<WallpaperEditorPage> {
     final plays =
         picture != null &&
         onDevice.plays(widget.wallpaper) &&
-        TickerMode.valuesOf(context).enabled &&
-        !LaunchUnder.covers(context);
+        TickerMode.valuesOf(context).enabled;
     final clip = plays && widget.wallpaper.video
         ? (ref.watch<WallpaperVideo>(wallpaperVideoProvider(widget.wallpaper.path))..volume = 0)
         : null;

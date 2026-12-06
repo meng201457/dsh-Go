@@ -714,12 +714,6 @@ abstract final class Spots {
     keywords: (l) => l.searchKwIconShortcut,
     iosLacks: true,
   );
-  static final launchScreen = SettingSpot(
-    'launch-screen',
-    page: SettingsPageId.appearance,
-    title: (l) => l.launchScreenTitle,
-    keywords: (l) => l.searchKwLaunchScreen,
-  );
   static final wallpaper = SettingSpot(
     'wallpaper',
     page: SettingsPageId.appearance,
@@ -1077,7 +1071,6 @@ final _rows = <SettingSpot>[
   Spots.tileStyle,
   Spots.appIcon,
   Spots.iconShortcut,
-  Spots.launchScreen,
   Spots.wallpaper,
   Spots.uiMode,
   Spots.hardwareEnterSends,

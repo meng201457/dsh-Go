@@ -30,7 +30,6 @@ import '../../wallpaper/wallpaper_look.dart';
 import '../../wallpaper/wallpaper_render.dart';
 import '../../wallpaper/wallpaper_video.dart';
 import '../chat/chat_header.dart' show ChatHeader;
-import '../launch/launch_overlay.dart' show LaunchUnder;
 import '../theme/theme.dart';
 
 class WallpaperBackdrop extends ConsumerStatefulWidget {
@@ -168,10 +167,9 @@ class _WallpaperBackdropState extends ConsumerState<WallpaperBackdrop> with Sing
     final highContrast = MediaQuery.maybeHighContrastOf(context) ?? false;
     final stored = highContrast || widget.scene ? null : ref.watch(customWallpaperProvider).value;
     final activeWallpaper = stored != null && stored.on ? stored : null;
-    // A page under another one's route doesn't tick, and doesn't decode either; nor does the app
-    // under the launch screen (a clip would be heard behind it).
+    // A page under another one's route doesn't tick, and doesn't decode either.
     final on = frame.copyWith(lightweight: lightweight);
-    final visible = TickerMode.valuesOf(context).enabled && !LaunchUnder.covers(context);
+    final visible = TickerMode.valuesOf(context).enabled;
     BackdropVideo? video;
     if (highContrast) {
       // The system's high contrast: the plain page.

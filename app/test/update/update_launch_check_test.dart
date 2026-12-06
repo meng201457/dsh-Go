@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:dsh_app/state/notify_state.dart';
-import 'package:dsh_app/state/star_prompt.dart';
 import 'package:dsh_app/state/update_state.dart';
 import 'package:dsh_app/ui/update/update_launch_check.dart';
 import 'package:dsh_app/ui/update/update_sheet.dart';
@@ -67,7 +66,6 @@ Future<ProviderContainer> _mount(WidgetTester tester, FakeHttp http, DateTime Fu
           UpdateSources(feed: Uri.parse(_manifest), useGithubApi: false, mirrors: const []),
         ),
         updateClockProvider.overrideWithValue(clock),
-        starPromptGateProvider.overrideWithValue(false),
       ],
     ),
   );

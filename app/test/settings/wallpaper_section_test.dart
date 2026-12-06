@@ -13,7 +13,6 @@ import 'package:dsh_app/state/app_icon_state.dart';
 import 'package:dsh_app/state/wallpaper_state.dart';
 import 'package:dsh_app/ui/common/app_sheet.dart';
 import 'package:dsh_app/ui/settings/appearance/appearance_page.dart';
-import 'package:dsh_app/ui/settings/appearance/launch_screen_section.dart';
 import 'package:dsh_app/ui/settings/appearance/wallpaper_section.dart';
 import 'package:dsh_app/ui/settings/settings_widgets.dart';
 import 'package:dsh_app/ui/theme/app_icons.dart';
@@ -56,9 +55,6 @@ Widget _page() => Scaffold(
   body: SafeArea(
     child: ListView(
       children: [
-        Builder(
-          builder: (context) => const SettingsSection(title: '启动画面', children: [LaunchScreenSection()]),
-        ),
         Builder(
           builder: (context) => SettingsSection(
             title: '壁纸',

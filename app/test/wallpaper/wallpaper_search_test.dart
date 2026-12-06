@@ -22,9 +22,7 @@ void main() {
     expect(ids('background').take(5), contains(Spots.wallpaper.id));
   });
 
-  test('it lives on 主题, after the launch screen', () {
+  test('it lives on 主题', () {
     expect(Spots.wallpaper.page, SettingsPageId.appearance);
-    final all = SettingsIndex.spots.toList();
-    expect(all.indexOf(Spots.wallpaper), all.indexOf(Spots.launchScreen) + 1);
   });
 }

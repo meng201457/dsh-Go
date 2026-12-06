@@ -35,7 +35,6 @@ import '../session/session_detail_page.dart';
 import '../settings/search/settings_search_page.dart';
 import '../settings/settings_screen.dart';
 import '../share_code/share_code_host.dart';
-import '../star/star_prompt_host.dart';
 import '../theme/theme.dart';
 import '../update/update_launch_check.dart';
 import '../wallpaper/wallpaper_backdrop.dart';
@@ -345,8 +344,6 @@ class _HomeShellState extends ConsumerState<HomeShell> with TickerProviderStateM
                     // Daily update check + install resume (draws nothing).
                     const UpdateLaunchCheck(),
                     // 瘦身包不带声音：朗读/语音通话/本机语音模型已删除，语音模型下载宿主不再挂载。
-                    // 公测版: once in a while, an invitation to star the project (draws nothing).
-                    StarPromptHost(drawer: _drawer, quickPanel: _quickPanel),
                     // App links / shared files: routes them to their feature (draws nothing).
                     const LinkHost(),
                     // Share codes (分享码): registers its links and files with the router.

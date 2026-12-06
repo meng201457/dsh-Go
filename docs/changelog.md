@@ -2,6 +2,52 @@
 
 每个版本先中文、后英文。发版时把对应版本的正文（不含版本标题）作为 Release 正文，见 `docs/release.md`。
 
+## 1.7.0 · 2026-12-06
+
+### 中文
+
+#### 新功能
+
+- **对话消息原地切换版本。** 重新生成或编辑重发后，可在原位置切换不同版本，不用重开分支。
+- **内联读图预览。** 工具读图的图片直接显示在对话流里，折叠的工具组与回合摘要右侧有微缩图条。
+- **富文件预览。** 文件预览支持直接渲染网页与 SVG、播放音视频、按目录浏览 ZIP。
+- **主题工作室与动态壁纸。** 补齐渐变、纹理、浮层与气泡外观选项；修复动态壁纸预览黑屏、起播延迟和无缝循环。
+
+#### 改进与修复
+
+- 消息草稿在写入前先恢复；重开对话时补译推理内容，混合推理保留翻译；Windows 路径在 Markdown 目标里不再被吃掉；日期标签跨夏令时不再错位；日历日期比较不受时区漂移影响。
+
+#### 移除
+
+- **开屏动画与自定义启动画面。** 冷启动直接进入界面，不再播放小鲸鱼跳进图标的动画，设置里的「启动画面」一节随之删除。
+- **求 Star 弹窗。** 满月与常规的求 Star 提示不再出现；「关于」与更新面板里的项目链接保留。
+
+#### 验证情况
+
+`flutter analyze` 无错误无警告；APK 由 `apk.yml` 在 GitHub Actions 上构建。
+
+### English
+
+#### New
+
+- **In-place message version switching.** Regenerated or edited-and-resent messages switch between versions in place, without forking the thread.
+- **Inline image-read previews.** Images read by tools show in the chat stream, with thumbnail strips on collapsed tool groups and turn summaries.
+- **Rich file preview.** Preview renders web pages and SVG, plays audio and video, and browses ZIP archives by folder.
+- **Theme studio and live wallpapers.** More gradient, texture, surface and bubble options; fixed the live wallpaper's blank preview, startup delay and seamless loop.
+
+#### Improvements & fixes
+
+- Drafts are recovered before writing; reopening a conversation catches up translated reasoning, and mixed reasoning keeps its translation; Windows paths survive in Markdown destinations; date labels hold across daylight saving; calendar dates compare without time-zone drift.
+
+#### Removed
+
+- **The launch animation and the custom launch screen.** A cold start goes straight into the app; the appearance page no longer has a 启动画面 section.
+- **The star prompt.** The one-month and regular asks no longer appear; the project link in 关于 and the update sheet stays.
+
+#### Testing
+
+`flutter analyze` clean; the APK is built by `apk.yml` on GitHub Actions.
+
 ## 1.6.1 · 2026-12-01
 
 ### 中文
