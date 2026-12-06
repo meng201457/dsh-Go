@@ -27,14 +27,13 @@ Shows your DeepSeek account or API key and balance; tap it to open your account.
 
 ## Capabilities
 
-- **Phone control**: see [Phone control](04-phone-control.md).
 - **Web search**: the current host's web search: fill in an API key, or switch to the **New search API**.
 - **Plugins**: see [Plugins](08-plugins.md). Some plugins add their own rows below.
 - **Images and video**: the current host's generation services, API keys and default models, from the image and video plugin. Pick a provider to add a service, then enter its API key once; image and video services for the same provider and target origin can share that key, with consumers listed in service details. Enter the API root rather than a complete generation endpoint; editing previews the request URL, and changing origin or reusing a key across origins needs confirmation. Saved does not mean authenticated: **Check saved configuration** inspects saved settings only, without checking the key, balance or model permissions over the network. Without the plugin you can **Install on this host**. How to use it: see [Chat](01-chat.md).
 
 ## Appearance
 
-**Theme**, **Chat text size** and **Collapse steps when done**: see [Appearance](09-appearance.md). **Pets**: see [Pets](06-pets.md).
+**Theme**, **Chat text size** and **Collapse steps when done**: see [Appearance](09-appearance.md).
 
 ## General
 
@@ -45,7 +44,7 @@ Shows your DeepSeek account or API key and balance; tap it to open your account.
 - **Voice**: the **Reading voice** (for reading replies aloud, the companion room and voice calls), how voice input recognizes speech (**Automatic**, **DeepSeek**, **System**, **Voice model** or **Another cloud service**), the voice model download, and for voice calls **Call background**, **Interrupt by speaking**, **Spoken answers** and **Speakerphone by default**. On iPhone, voice input currently uses the system recognizer; local model downloads and live PCM captions are not available yet. Voice calls need a working DeepSeek account, API key or another cloud recognizer to recognize recordings and end when the app goes to the background.
 - **Performance**: **Auto**, **Full** or **Light**, plus glass blur, interface motion, fluid motion and **Refresh rate** (Auto / Max / System).
 - **Background running**: see [FAQ](11-faq.md). Until it's set up, the row says so on the right.
-- **System permissions**: the system permissions each feature uses. [Open](dshgo://open/system-permissions)
+- **System permissions**: the system permissions each feature uses.
 - **Privacy and sharing**:
   - **My shared links**: see [Sharing and replay](07-sharing.md).
   - **Share configuration**: select the current host's settings, plugins, skills and personal preferences to share, and share them as a link, QR code or file.
@@ -79,4 +78,3 @@ Shows your DeepSeek account or API key and balance; tap it to open your account.
 - **Current chat**: shown with a chat open; changes that chat only.
 - **Default for new chats**: **Read only**, **Workspace write** or **Full access**. Choosing **Full access** asks **Turn on Full access?** first. On this phone's engine it is what used to be "Auto-run commands": in chats and automations you create in the native interface on this phone's engine, the AI no longer asks before running commands or changing files. Remote hosts, Web mode, Safe mode and existing chats aren't affected. Switching back doesn't change chats created while it was on; change those in the chat's permissions.
 - **Access phone files**: after you grant storage access, your phone's storage appears under /sdcard in Linux and the AI can read and write it. Turning it on or off restarts a running engine, interrupting replies in progress. Shown only with this phone's engine.
-- **Phone control confirmation**: opens **Confirmation** on the Phone control page; see [Phone control](04-phone-control.md).

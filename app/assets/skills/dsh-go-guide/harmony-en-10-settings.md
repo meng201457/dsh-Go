@@ -27,7 +27,6 @@ Shows your DeepSeek account or API key and balance; tap it to open your account.
 
 ## Capabilities
 
-- **System actions**: see [System actions](04-phone-control.md).
 - **Web search**: the current host's web search: fill in an API key, or switch to the **New search API**.
 - **Plugins**: see [Plugins](08-plugins.md). Some plugins add their own rows below.
 - **Images and video**: the current host's generation services, API keys and default models, from the image and video plugin. Pick a provider to add a service, then enter its API key once; image and video services for the same provider and target origin can share that key, with consumers listed in service details. Enter the API root rather than a complete generation endpoint; editing previews the request URL, and changing origin or reusing a key across origins needs confirmation. Saved does not mean authenticated: **Check saved configuration** inspects saved settings only, without checking the key, balance or model permissions over the network. Without the plugin you can **Install on this host**. How to use it: see [Chat](01-chat.md).
@@ -35,7 +34,7 @@ Shows your DeepSeek account or API key and balance; tap it to open your account.
 
 ## Appearance
 
-**Theme**, **Chat text size** and **Collapse steps when done**: see [Appearance](09-appearance.md). **Pets**: see [Pets](06-pets.md).
+**Theme**, **Chat text size** and **Collapse steps when done**: see [Appearance](09-appearance.md).
 
 ## General
 
@@ -46,7 +45,7 @@ Shows your DeepSeek account or API key and balance; tap it to open your account.
 - **Voice**: how voice input recognizes speech: **Automatic**, **DeepSeek**, **System** or **Another cloud service**. **Automatic** uses DeepSeek when you're signed in or have an API key, otherwise the system's recognition; with DeepSeek or another cloud service, the recording is sent to that service. HarmonyOS's own engine has no voice model; **Voice model** is offered only while connected to a remote host. This page also has **Reading voice** (for reading replies aloud and voice calls), **Live captions** (the HarmonyOS recognizer, showing whether it's available, with no model to download), and for voice calls **Call background**, **Interrupt by speaking**, **Pause before she answers**, **Spoken answers**, **Speakerphone by default** and **Thinking sound**.
 - **Performance**: **Auto**, **Full** or **Light**, plus glass blur, interface motion, fluid motion **Refresh rate** (Auto / Max / System) and **Frame cache**.
 - **Background running**: what happens to chats on this phone once the app leaves the screen; see [FAQ](11-faq.md).
-- **System permissions**: what each feature needs from HarmonyOS. [Open](dshgo://open/system-permissions)
+- **System permissions**: what each feature needs from HarmonyOS.
 - **Privacy and sharing**:
   - **My shared links**: see [Sharing and replay](07-sharing.md).
   - **Share configuration**: select the current host's settings, plugins, skills and personal preferences to share, and share them as a link, QR code or file.
@@ -77,4 +76,3 @@ Shows your DeepSeek account or API key and balance; tap it to open your account.
 
 - **Current chat**: shown with a chat open; changes that chat only.
 - **Default for new chats**: **Read only**, **Workspace write** or **Full access**. Choosing **Full access** asks **Turn on Full access?** first. On this phone's engine it is what used to be "Auto-run commands": in chats and automations you create in the native interface on this phone's engine, the AI no longer asks before running commands or changing files. Remote hosts, Web mode, Safe mode and existing chats aren't affected. Switching back doesn't change chats created while it was on; change those in the chat's permissions.
-- System actions follow these permissions too: no asking with full access, otherwise it asks each time. See [System actions](04-phone-control.md).

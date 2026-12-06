@@ -86,7 +86,6 @@ The top of the phone control page says what's missing:
 - Safe mode is on: return to normal mode.
 - Accessibility is off: tap **Turn on**. For a sideloaded app, allow restricted settings first.
 
-If a task stopped midway: turning the screen off, locking the phone, or DSH making no new move for 3 minutes ends it. See [Phone control](04-phone-control.md).
 
 ## The floating bar is in the way
 
@@ -97,7 +96,6 @@ Hold and drag the bar out of the way (left, middle or right, at any height), or 
 - Not in chats: if the pet page is set to **None**, choose a pet; if it's hidden for an hour, tap **Show now**.
 - Not outside the app: check that **Show outside the app** is on and display over other apps is allowed. **When to show** defaults to **When active**, which hides the pet after 5 quiet minutes. If it was hidden for today, tap **Restore** on the pet page. It also hides while the app is in the foreground and during phone control tasks.
 
-See [Pets](06-pets.md).
 
 ## A plugin is installed but doesn't show up
 

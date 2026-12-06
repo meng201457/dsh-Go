@@ -72,7 +72,6 @@ The top of the system actions page says where things stand:
 - **Not available in this version**: this version doesn't support system actions.
 - **You're connected to a remote host**: switch to **This phone**.
 
-If the AI says it isn't supported: seeing the screen, tapping inside other apps, reading the clipboard, finding apps by name and SMS can't be done. Alarms and timers need a version with system reminders. See [System actions](04-phone-control.md).
 
 ## The AI says gh, python3 or pip isn't available
 
@@ -96,7 +95,6 @@ On a remote host these commands run on that host, whatever this switch says.
 - Not in chats: if the pet page is set to **None**, choose a pet; if it's hidden for an hour, tap **Show now**.
 - Not outside the app: HarmonyOS can't show the pet outside the app; it stays in the app.
 
-See [Pets](06-pets.md).
 
 ## A plugin is installed but doesn't show up
 
