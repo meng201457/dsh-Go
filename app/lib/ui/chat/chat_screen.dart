@@ -57,6 +57,7 @@ import '../common/ui_trace.dart';
 import '../common/sheet_title_bar.dart';
 import '../common/smooth_size.dart';
 import '../common/status_dot.dart';
+import '../engine/file_sharing_actions.dart';
 import '../features/all_features_page.dart';
 import '../features/session_export_page.dart';
 import '../onboarding/local_install.dart';
@@ -1525,6 +1526,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     // The engine stopped on its own: the failure card above the empty state
     // carries the recovery, so the empty state offers no second one.
     final failureCard = local && ref.watch(localRuntimeProvider.select((s) => EngineFailureCard.visibleFor(s.status)));
+    // Root maintenance locks the engine: the empty state offers the way out.
+    final localMaintenance = local && ref.watch(localRuntimeProvider.select((s) => s.status.rootMaintenanceEnabled));
     // 本机 down for good: no runtime (notInstalled), or stopped with auto
     // start off (installed). Null otherwise.
     final localIdle = local && !failureCard
@@ -1538,24 +1541,30 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
             ),
           )
         : null;
-    final idle = switch (localIdle) {
-      RuntimePhase.notInstalled => switch (localMissingCopy(
-        l10n,
-        available: ref.watch(localRuntimeProvider.select((s) => s.available)),
-      )) {
-        final copy => ChatIdleAction(
-          message: copy.title,
-          label: copy.action,
-          onTap: () => unawaited(openLocalInstall(context)),
-        ),
-      },
-      RuntimePhase.installed => ChatIdleAction(
-        message: l10n.shellEngineNotRunning,
-        label: l10n.shellStartEngine,
-        onTap: () => unawaited(EngineControl.ensureStarted(ProviderScope.containerOf(context, listen: false))),
-      ),
-      _ => null,
-    };
+    final idle = localMaintenance
+        ? ChatIdleAction(
+            message: l10n.fileSharingBannerTitle,
+            label: l10n.fileSharingBannerExitAndStart,
+            onTap: () => unawaited(FileSharingActions.disableRootMaintenance(context, restart: true)),
+          )
+        : switch (localIdle) {
+            RuntimePhase.notInstalled => switch (localMissingCopy(
+              l10n,
+              available: ref.watch(localRuntimeProvider.select((s) => s.available)),
+            )) {
+              final copy => ChatIdleAction(
+                message: copy.title,
+                label: copy.action,
+                onTap: () => unawaited(openLocalInstall(context)),
+              ),
+            },
+            RuntimePhase.installed => ChatIdleAction(
+              message: l10n.shellEngineNotRunning,
+              label: l10n.shellStartEngine,
+              onTap: () => unawaited(EngineControl.ensureStarted(ProviderScope.containerOf(context, listen: false))),
+            ),
+            _ => null,
+          };
     // A conversation open with nothing loaded while 本机 is down (a cold
     // start back into the last one, auto start off): the empty page with its
     // one fix rather than a blank list.
@@ -1721,6 +1730,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
         starting: starting,
         connecting: connAsync.isLoading,
         idleLabel: switch (localIdle) {
+          _ when localMaintenance => l10n.fileSharingEngineLocked,
           RuntimePhase.notInstalled => l10n.phoneEngineNotInstalled,
           RuntimePhase.installed => l10n.commonStopped,
           _ => null,
