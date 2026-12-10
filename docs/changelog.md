@@ -2,7 +2,54 @@
 
 每个版本先中文、后英文。发版时把对应版本的正文（不含版本标题）作为 Release 正文，见 `docs/release.md`。
 
+## 1.7.1 · 2026-12-10
+
+### 中文
+
+#### 新功能
+
+- **Ubuntu 目录共享（SAF）。** 设置 → 引擎里可以把 `/root/workspace` 通过 Android 存储访问框架开放给外部文件管理器，引擎运行期间也能并发读写；关掉开关立即收回授权。
+- **根目录维护模式。** 开启后自动停机并锁住启动入口，方便用外部文件管理器直接检修 rootfs；用完关闭即恢复启动。
+
+#### 改进与修复
+
+- **启动回退更准。** tawcroot 失败的归因、进程池收尾与 boot-cache 清理不再留下半套状态。
+- **ChatGPT 令牌被拒后自动恢复**，不再整段报错卡住。
+- **导入壁纸期间继续改动不会被覆盖。** 导入排队时保存的选择在导入完成后仍然是最后一次的。
+- **Android 输入栏保持半透明。** 没有背景采样时不再退化成实心条。
+
+#### 说明
+
+- 本版仍是瘦身包：不带伙伴、桌宠、酒馆、手机操控与语音；APK 由 `apk.yml` 打 remote-only 包。
+
+#### 验证情况
+
+`flutter analyze` 无 error 与 warning（只有既有的 info 级提示）；APK 由 `apk.yml` 在 GitHub Actions 上构建。
+
+### English
+
+#### New
+
+- **Ubuntu directory sharing (SAF).** Settings → Engine can open `/root/workspace` to other file managers over Android's Storage Access Framework, with concurrent reads and writes while the engine runs; turning it off revokes access immediately.
+- **Root maintenance mode.** It stops the engine and locks the launch entry so the rootfs can be repaired from an external file manager, and unlocks on exit.
+
+#### Improvements and fixes
+
+- **Sharper launch fallback.** tawcroot failure attribution, process-pool teardown and boot-cache cleanup no longer leave half a state behind.
+- **ChatGPT requests recover after a rejected token** instead of failing the whole turn.
+- **A wallpaper picked during an import is no longer overwritten** when that import lands.
+- **The Android composer stays translucent** when there is no backdrop to sample.
+
+#### Notes
+
+- This build is still the slim package: no companion, pets, tavern, phone control or speech; `apk.yml` builds it as remote-only.
+
+#### Verification
+
+`flutter analyze` reports no errors or warnings (only the pre-existing info-level notes); the APK is built by `apk.yml` on GitHub Actions.
+
 ## 1.7.0 · 2026-12-06
+
 
 ### 中文
 
