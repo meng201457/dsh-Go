@@ -11,7 +11,8 @@ import 'runtime_state.dart';
 
 /// Follow the local engine in both shells, but only after an opt-in.
 final androidBackgroundTurnsProvider = Provider.autoDispose<void>((ref) {
-  if (ref.watch(operatingSystemProvider) != 'android' || !ref.watch(activeHostProvider).isLocal) return;
+  if (ref.watch(operatingSystemProvider) != 'android') return;
+  if (!ref.watch(activeHostProvider).isLocal) return;
   final enabled = ref.watch(
     backgroundProtectionProvider.select((value) {
       final protection = value.value;
@@ -96,3 +97,4 @@ final androidBackgroundTurnsProvider = Provider.autoDispose<void>((ref) {
   });
   syncGeneration();
 });
+

@@ -12,7 +12,6 @@ import '../../state/safe_mode_state.dart';
 import '../common/status_chip.dart';
 import '../engine/diagnostics_export_card.dart';
 import '../engine/engine_status.dart';
-import '../engine/file_sharing_actions.dart';
 import '../remote/remote_screen.dart';
 import '../settings/background_guide_page.dart';
 import '../theme/theme.dart';
@@ -50,7 +49,6 @@ class FailureCardModel {
     required bool lkgUseful,
     bool held = false,
     bool tawcRecoveryAvailable = false,
-    bool rootMaintenanceAvailable = false,
   }) {
     if (f.safeMode && f.kind.isFatal) {
       return FailureCardModel(
@@ -60,7 +58,6 @@ class FailureCardModel {
         primary: FailureAction.retry,
         secondary: [
           FailureAction.startNormal,
-          if (rootMaintenanceAvailable) FailureAction.enterRootMaintenance,
           FailureAction.showLog,
         ],
       );
@@ -76,7 +73,6 @@ class FailureCardModel {
             if (tawcRecoveryAvailable) FailureAction.retry,
             // HarmonyOS: a safe run that couldn't launch can still go back to the person's own configuration.
             if (f.safeMode && f.causeUnknown) FailureAction.startNormal,
-            if (rootMaintenanceAvailable) FailureAction.enterRootMaintenance,
             FailureAction.remote,
             FailureAction.showLog,
           ],
@@ -122,14 +118,10 @@ class FailureCardModel {
                   FailureAction.enterSafe,
                   FailureAction.showLog,
                   FailureAction.retry,
-                  if (rootMaintenanceAvailable && f.kind != FailureKind.crashedLate)
-                    FailureAction.enterRootMaintenance,
                 ]
               : [
                   FailureAction.retry,
                   FailureAction.showLog,
-                  if (rootMaintenanceAvailable && f.kind != FailureKind.crashedLate)
-                    FailureAction.enterRootMaintenance,
                 ],
         );
     }
@@ -159,7 +151,6 @@ class FailureCardModel {
 enum FailureAction {
   restoreLkg,
   enterSafe,
-  enterRootMaintenance,
   retry,
   retryWithTawcroot,
   startNormal,
@@ -170,7 +161,6 @@ enum FailureAction {
   String get label => switch (this) {
     FailureAction.restoreLkg => appL10n.phoneFailureRestore,
     FailureAction.enterSafe => appL10n.phoneFailureEnterSafe,
-    FailureAction.enterRootMaintenance => appL10n.fileSharingFailureAction,
     FailureAction.retry => appL10n.commonRetry,
     FailureAction.retryWithTawcroot => appL10n.phoneFailureRetryWithTawcroot,
     FailureAction.startNormal => appL10n.phoneFailureStartNormal,
@@ -210,7 +200,6 @@ class EngineFailureCard extends ConsumerWidget {
       lkgUseful: lkg?.useful ?? false,
       held: held,
       tawcRecoveryAvailable: status.tawcRecoveryAvailable,
-      rootMaintenanceAvailable: rootMaintenanceAvailable,
     );
     final hazards = failure.safeMode && failure.kind.isFatal
         ? ref.watch(safePreflightProvider).value ?? const <SafeHazard>[]
@@ -224,8 +213,6 @@ class EngineFailureCard extends ConsumerWidget {
           unawaited(SafeModeActions.restoreLastKnownGood(context));
         case FailureAction.enterSafe:
           unawaited(SafeModeActions.enter(context));
-        case FailureAction.enterRootMaintenance:
-          unawaited(FileSharingActions.enableRootMaintenance(context));
         case FailureAction.retry:
           unawaited(SafeModeActions.retry(context));
         case FailureAction.retryWithTawcroot:

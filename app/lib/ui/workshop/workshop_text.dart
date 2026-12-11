@@ -83,6 +83,14 @@ String workshopKindText(L10n l10n, String kind) => switch (kind) {
   _ => kind,
 };
 
+/// A controlled category id as the person reads it; unknown shows as written.
+String workshopCategoryText(L10n l10n, String category) => switch (category) {
+  'theme' => AppLocale.isEnglish ? 'Theme' : '主题包',
+  'pet' => AppLocale.isEnglish ? 'Pets' : '桌宠',
+  'companion' => AppLocale.isEnglish ? 'Companion' : '伙伴',
+  _ => category,
+};
+
 /// The address as the person would recognise it: the host, with its port
 /// when it has one. An IPv6 host keeps its brackets, so the port cannot be
 /// read as part of the address.

@@ -28,11 +28,9 @@ import '../theme/theme.dart';
 import '../web/local_web_screen.dart';
 import 'engine_status.dart';
 import 'engine_capabilities.dart';
-import 'file_sharing_settings.dart';
 import 'linux_section.dart';
 import 'local_uninstall.dart';
 import 'reset_outcome.dart';
-import 'root_maintenance_banner.dart';
 import 'log_view.dart';
 import 'workspace_recovery_settings.dart';
 
@@ -148,7 +146,6 @@ class EngineScreen extends ConsumerWidget {
             for (final issue in state.relocation)
               Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), child: _RelocationNote(issue.text)),
             const SafeModeCard(padding: EdgeInsets.fromLTRB(16, 0, 16, 16)),
-            const RootMaintenanceBanner(padding: EdgeInsets.fromLTRB(16, 0, 16, 16)),
             if (status.resetPending) ...[const ResetPendingNote(), const SizedBox(height: 10)],
             SettingsSection(
               title: l10n.hubEngineStartup,
@@ -209,8 +206,6 @@ class EngineScreen extends ConsumerWidget {
                 ...engineCapabilityRows(l10n, ref.watch(runtimeCapabilitiesProvider).value),
               ],
             ),
-            // Host-side SAF directory sharing & rootfs maintenance mode (works even if rootfs won't boot).
-            const FileSharingSettings(),
             // A way around a broken index, next to the other ways out of trouble.
             if (!missing) const WorkspaceRecoverySettings(),
             if (!missing)

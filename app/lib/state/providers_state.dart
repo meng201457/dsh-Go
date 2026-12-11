@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:dsh_client/dsh_client.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/l10n.dart';
@@ -25,6 +26,7 @@ export 'package:dsh_client/dsh_client.dart'
         piAiDefaultMaxTokens,
         piAiThinkingLevels;
 
+export 'format_units.dart' show formatTokens;
 export 'provider_backend.dart';
 
 // ── Model ────────────────────────────────────────────────────────────────────
@@ -375,15 +377,6 @@ String? tokenCountError(String raw) {
   return parseTokenCount(raw) == null ? appL10n.stateProviderTokenCountInvalid : null;
 }
 
-/// `262144` → `256K`, `128000` → `128K`, `1000000` → `1M`.
-String formatTokens(int value) {
-  if (value >= 1000000 && value % 1000000 == 0) return '${value ~/ 1000000}M';
-  if (value >= 1048576 && value % 1048576 == 0) return '${value ~/ 1048576}M';
-  if (value >= 1000 && value % 1000 == 0) return '${value ~/ 1000}K';
-  if (value >= 1024 && value % 1024 == 0) return '${value ~/ 1024}K';
-  return '$value';
-}
-
 // ── Errors ───────────────────────────────────────────────────────────────────
 
 /// A failure already worded for the user.
@@ -392,8 +385,8 @@ class ProviderFailure implements Exception {
 
   final String message;
 
-  /// The profile was written but the key was not: the form switches to
-  /// editing this provider so "保存" retries just the key.
+  /// The profile was written. The form can retry the unfinished credential
+  /// write without creating another route.
   final String? savedId;
 
   @override
@@ -628,25 +621,28 @@ class ProviderActions {
         expectedRevision: before?.revision,
       );
     }
-    if (draft.apiKey.isNotEmpty) {
-      try {
-        await backend.storeKey(keyRef, draft.apiKey);
-      } catch (error) {
-        throw ProviderFailure(appL10n.stateProviderKeySaveFailed(describeProviderError(error)), savedId: id);
-      }
-      if (backend.isLocal) {
+    try {
+      if (draft.apiKey.isNotEmpty) {
         try {
-          await _ref.read(settingsProvider.notifier).saveProviderKey(id, draft.apiKey);
-        } catch (_) {
-          // Only the self-heal copy is missing; the engine has the key.
+          await backend.storeKey(keyRef, draft.apiKey);
+        } catch (error) {
+          throw ProviderFailure(appL10n.stateProviderKeySaveFailed(describeProviderError(error)), savedId: id);
+        }
+        if (backend.isLocal) {
+          try {
+            await _ref.read(settingsProvider.notifier).saveProviderKey(id, draft.apiKey);
+          } catch (_) {
+            // A best-effort self-heal: the engine already has the key.
+          }
         }
       }
+    } finally {
+      _ref
+        ..invalidate(customProvidersProvider)
+        // Model edits keep the route set as it was, so the engine announces no
+        // adapter change; the picker re-reads its thinking levels now.
+        ..invalidate(modelCatalogProvider);
     }
-    _ref
-      ..invalidate(customProvidersProvider)
-      // Model edits keep the route set as it was, so the engine announces no
-      // adapter change; the picker re-reads its thinking levels now.
-      ..invalidate(modelCatalogProvider);
     return id;
   }
 

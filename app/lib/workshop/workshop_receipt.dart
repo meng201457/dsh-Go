@@ -1,44 +1,26 @@
 import 'dart:convert';
 import 'dart:io';
 
+import '../share_hosted/hosted_config.dart' show currentShareHostOrigin;
 import 'workshop_models.dart';
 
 /// Kept beside the installed pack, never inside an exported archive.
 const workshopReceiptName = '.workshop-source.json';
 
 class WorkshopReceipt {
-  WorkshopReceipt({
-    required this.kind,
-    required this.id,
-    required this.version,
-    required this.sha256,
-    required Uri origin,
-  }) : origin = workshopOrigin(origin) {
-    if (!const {'theme'}.contains(kind) ||
-        !workshopId(id) ||
-        WorkshopVersion.tryParse(version) == null ||
-        !workshopHash(sha256)) {
+  WorkshopReceipt({required this.kind, required this.id, required this.version, required this.sha256, required Uri origin})
+    : origin = workshopOrigin(origin) {
+    if (!const {'pet', 'companion', 'theme'}.contains(kind) || !workshopId(id) || WorkshopVersion.tryParse(version) == null || !workshopHash(sha256)) {
       workshopInvalid('workshop_install_record');
     }
   }
   factory WorkshopReceipt.fromJson(Object? value) {
     try {
       final m = workshopMap(value);
-      if (m['schema'] != 1 ||
-          m['kind'] is! String ||
-          m['id'] is! String ||
-          m['version'] is! String ||
-          m['sha256'] is! String ||
-          m['origin'] is! String) {
+      if (m['schema'] != 1 || m['kind'] is! String || m['id'] is! String || m['version'] is! String || m['sha256'] is! String || m['origin'] is! String) {
         workshopInvalid('workshop_install_record');
       }
-      return WorkshopReceipt(
-        kind: m['kind'] as String,
-        id: m['id'] as String,
-        version: m['version'] as String,
-        sha256: m['sha256'] as String,
-        origin: Uri.parse(m['origin'] as String),
-      );
+      return WorkshopReceipt(kind: m['kind'] as String, id: m['id'] as String, version: m['version'] as String, sha256: m['sha256'] as String, origin: Uri.parse(m['origin'] as String));
     } on Object {
       throw const WorkshopException('workshop_install_record');
     }
@@ -46,16 +28,13 @@ class WorkshopReceipt {
   final String kind, id, version, sha256;
   final Uri origin;
   String get identity => '$kind/$id';
-  bool same(WorkshopReceipt other) =>
-      identity == other.identity && version == other.version && sha256 == other.sha256 && origin == other.origin;
-  Map<String, Object?> toJson() => {
-    'schema': 1,
-    'kind': kind,
-    'id': id,
-    'version': version,
-    'sha256': sha256,
-    'origin': origin.toString(),
-  };
+
+  /// Both official hosts resolve to the same catalog and installed packages.
+  bool matchesOrigin(Uri other) =>
+      currentShareHostOrigin(origin.toString()) == currentShareHostOrigin(other.toString());
+
+  bool same(WorkshopReceipt other) => identity == other.identity && version == other.version && sha256 == other.sha256 && origin == other.origin;
+  Map<String, Object?> toJson() => {'schema': 1, 'kind': kind, 'id': id, 'version': version, 'sha256': sha256, 'origin': origin.toString()};
 
   static Future<WorkshopReceipt?> read(Directory directory) async {
     final file = File('${directory.path}/$workshopReceiptName');
@@ -74,7 +53,7 @@ class WorkshopReceipt {
 Future<void> workshopCheckReplacement(Directory live, WorkshopReceipt next, {required bool replaceExisting}) async {
   if (!await live.exists()) return;
   final old = await WorkshopReceipt.read(live);
-  if (old == null || old.identity != next.identity || old.origin != next.origin) {
+  if (old == null || old.identity != next.identity || !old.matchesOrigin(next.origin)) {
     if (!replaceExisting) workshopInvalid('workshop_install_conflict');
     return;
   }

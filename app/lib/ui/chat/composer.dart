@@ -163,6 +163,10 @@ class Composer extends StatefulWidget {
     return (available * 0.4 / line).floor().clamp(2, 6);
   }
 
+  /// Clears the editor's focus before a footer sheet opens while the
+  /// keyboard is already down, so closing the sheet does not pop it back up.
+  static void prepareFooterAction(BuildContext context) => FocusScope.of(context).unfocus();
+
   @override
   State<Composer> createState() => _ComposerState();
 }

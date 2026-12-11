@@ -306,6 +306,22 @@ void main() {
       const md = '![a](x.png) and ![](y.png)\n```\n![keep](z.png)\n```';
       expect(markdownWithoutImages(md), '〔a〕 and \n```\n![keep](z.png)\n```');
     });
+
+    test('pictures in longer fence examples stay literal', () {
+      for (final marker in ['`', '~']) {
+        final outer = marker * 4;
+        final inner = marker * 3;
+        final code = '$outer\n$inner\n![keep](diagram.png)\n$inner\n$outer';
+        expect(markdownWithoutImages('$code\n![outside](outside.png)'), '$code\n〔outside〕');
+      }
+    });
+
+    test('pictures stay protected until a complete matching fence', () {
+      for (final line in ['~~~', '```~~~', '``` text']) {
+        final code = '```\n$line\n![keep](diagram.png)\n```` \t';
+        expect(markdownWithoutImages('$code\n![outside](outside.png)'), '$code\n〔outside〕');
+      }
+    });
   });
 
   group('jpeg', () {

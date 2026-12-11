@@ -1,5 +1,4 @@
-// The composer's ＋ panel (docs/design/settings-ia.md §4.4, media-generation
-// §4.2): the attachment tiles (相册 · 拍照 · 文件, and 生成 where the host can
+// The composer's ＋ panel: the attachment tiles (相册 · 拍照 · 文件, and 生成 where the host can
 // generate), then what applies to this conversation (本对话: permissions and
 // plan mode). 瘦身包没有手机操控，所以没有确认方式那一块。
 //

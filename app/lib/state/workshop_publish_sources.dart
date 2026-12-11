@@ -30,6 +30,9 @@ class WorkshopPublishSource {
   final WorkshopPreviewInput? preview;
   String? get previewSource => preview?.source;
 
+  /// Tag suggestions the publish form offers; nothing by default.
+  List<String> get recommendedTags => const [];
+
   /// A picked file, unpacked on its own ([workshopFileStagerProvider]): the
   /// theme is packed from [themeLibrary], instead of the person's own.
   final ThemeLibrary? themeLibrary;

@@ -47,7 +47,6 @@ class CredentialRecovery {
   /// again after. The stores themselves cache nothing, and saved SSH hosts keep
   /// only their configuration here.
   Future<void> recover() async {
-    _release();
     await _ref.read(credentialStorageProvider).recover(confirmed: true);
     _release();
     _ref.invalidate(credentialsUnreadableProvider);

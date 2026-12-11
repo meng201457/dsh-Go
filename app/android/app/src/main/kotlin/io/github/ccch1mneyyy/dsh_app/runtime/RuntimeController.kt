@@ -536,11 +536,22 @@ class RuntimeController private constructor(private val app: Context) : DshProce
                 if (safShare.state.runtimeBlocked || resetting || origin != null && !phoneSkillOriginCurrent(origin)) {
                     throw PhoneSkillProblem("unavailable", "Runtime retired.")
                 }
-                val store = PhoneSkillStore(installer.rootfs, File(app.filesDir, "phone-skills"),
+                val store = PhoneSkillStore(phoneSkillRoot(installer.baseDir), File(app.filesDir, "phone-skills"),
                     PhoneSkillValidation::clean,
                     PhoneSkillValidation::redactLegacy)
                 result.complete(work(store))
             } catch (e: Exception) { result.completeExceptionally(e) }
+        }
+        return result
+    }
+
+    /** Return an exact prepared invocation to this worker even after retirement. A false flag
+     * permits memory-only close, never storage access. No replacement store/root is constructed. */
+    internal fun <T> completePhoneSkill(origin: PhoneSkillOrigin, work: (Boolean) -> T): CompletableFuture<T> {
+        val result = CompletableFuture<T>()
+        worker.execute {
+            try { result.complete(work(phoneSkillOriginCurrent(origin))) }
+            catch (e: Exception) { result.completeExceptionally(e) }
         }
         return result
     }
@@ -1419,6 +1430,9 @@ class RuntimeController private constructor(private val app: Context) : DshProce
         private const val LATEST_FAILURE_LOG = "failure-latest.log"
 
         @Volatile private var instance: RuntimeController? = null
+
+        /** Current phase without instantiating the controller (null when never created yet). */
+        fun peekPhase(): Phase? = instance?.phase
 
         fun get(context: Context): RuntimeController =
             instance ?: synchronized(this) {

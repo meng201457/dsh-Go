@@ -33,8 +33,6 @@ import '../common/pressable.dart';
 import '../common/smooth_size.dart';
 import '../common/read_list_status.dart';
 import '../common/status_dot.dart';
-import '../engine/file_sharing_actions.dart';
-import '../engine/root_maintenance_banner.dart';
 import '../onboarding/local_install.dart';
 import '../remote/host_status.dart';
 import '../remote/host_switcher.dart' show showHostSheet;
@@ -172,9 +170,6 @@ class SessionsDrawer extends ConsumerWidget {
                           child: FittedBox(fit: BoxFit.scaleDown, child: BrandLockup(height: 19)),
                         ),
                       ),
-                      // 网页模式, quietly: the one solid element stays 新对话.
-                      const WebModeKey(tier: GlassTier.pill),
-                      const SizedBox(width: 8),
                       // When even the lockup's room is not enough, 新对话
                       // keeps its glyph and lets its words go.
                       NewChatButton(
@@ -187,10 +182,6 @@ class SessionsDrawer extends ConsumerWidget {
               ),
       ),
       SafeModeBanner(
-        padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
-        onDetails: () => onOpen(DrawerDestination.engine),
-      ),
-      RootMaintenanceBanner(
         padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
         onDetails: () => onOpen(DrawerDestination.engine),
       ),
@@ -868,18 +859,6 @@ class _EmptyState extends ConsumerWidget {
     final host = ref.watch(activeHostProvider);
     if (!host.isLocal) return _RemoteEmptyState(host: host);
     final status = ref.watch(localRuntimeProvider.select((s) => s.status));
-    if (status.rootMaintenanceEnabled) {
-      return _Centered(
-        child: EmptyView(
-          compact: true,
-          icon: AppIcons.tool,
-          title: l10n.fileSharingBannerTitle,
-          message: l10n.fileSharingBannerBody,
-          actionLabel: l10n.fileSharingBannerExitAndStart,
-          onAction: () => unawaited(FileSharingActions.disableRootMaintenance(context, restart: true)),
-        ),
-      );
-    }
     if (EngineFailureCard.visibleFor(status)) {
       return const SingleChildScrollView(padding: EdgeInsets.fromLTRB(10, 8, 10, 16), child: EngineFailureCard());
     }
