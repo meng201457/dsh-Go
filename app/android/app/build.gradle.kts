@@ -236,6 +236,8 @@ flutter {
 dependencies {
     // Bundled Chinese OCR for phone control's screen reader; opt-in per use.
     implementation("com.google.mlkit:text-recognition-chinese:16.0.1")
+    // 伙伴记忆的本地向量模型走 ONNX Runtime（上游依赖原样保留，瘦身版仍编译到）。
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.27.0")
     testImplementation("junit:junit:4.13.2")
     // Android stubs do not implement JSONObject in local JVM upgrade tests.
     testImplementation("org.json:json:20240303")
