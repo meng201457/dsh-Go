@@ -102,7 +102,6 @@ class PetOverlayPlugin : FlutterPlugin, ActivityAware {
             "reloadPack" -> {
                 call.argument<String>("id")?.let { id ->
                     PetOverlay.reloadPack(id)
-                    LiveActivity.forgetPack(context, id)
                 }
                 result.success(null)
             }

@@ -54,6 +54,7 @@ class EntryActivity : Activity() {
         const val ACTION_OPEN_CHAT = "io.github.ccch1mneyyy.dsh_app.action.OPEN_CHAT"
         const val ACTION_SCREENSHOT = "io.github.ccch1mneyyy.dsh_app.action.SCREENSHOT"
   const val ACTION_COMPANION_TASK = "io.github.ccch1mneyyy.dsh_app.action.OPEN_COMPANION_TASK"
+  const val EXTRA_PET_GENERATION = "pet_generation"
         private const val ACTION_OPEN_APP = "io.github.ccch1mneyyy.dsh_app.action.OPEN_APP"
         const val EXTRA_SESSION = "session_id"
         const val EXTRA_HOST = "host"
@@ -78,7 +79,10 @@ class EntryActivity : Activity() {
         fun screenshot(context: Context, path: String): Intent =
             Intent(context, EntryActivity::class.java).setAction(ACTION_SCREENSHOT).putExtra(EXTRA_PATH, path)
 
-        fun openChat(context: Context, sessionId: String, host: String?): Intent =
+        fun companionAssistant(context: Context, page: String? = null, returnToApp: Boolean = false): Intent =
+            Intent(context, EntryActivity::class.java).setAction(ACTION_OPEN_APP)
+
+        fun openChat(context: Context, sessionId: String, host: String?, draftId: String? = null): Intent =
             Intent(context, EntryActivity::class.java).setAction(ACTION_OPEN_CHAT).apply {
                 putExtra(EXTRA_SESSION, sessionId)
                 if (host != null) putExtra(EXTRA_HOST, host)
