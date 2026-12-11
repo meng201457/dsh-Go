@@ -232,8 +232,10 @@ flutter {
     source = "../.."
 }
 
-// 瘦身包不带本地语音：ONNX Runtime（以及原先为它保留的本机 JVM 排除项）已删除。
+// 瘦身包不带本地语音：ONNX Runtime 与 sherpa 已删除；本机 OCR 的 ML Kit 仍随手机操控保留。
 dependencies {
+    // Bundled Chinese OCR for phone control's screen reader; opt-in per use.
+    implementation("com.google.mlkit:text-recognition-chinese:16.0.1")
     testImplementation("junit:junit:4.13.2")
     // Android stubs do not implement JSONObject in local JVM upgrade tests.
     testImplementation("org.json:json:20240303")
